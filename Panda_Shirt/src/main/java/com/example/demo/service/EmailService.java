@@ -41,7 +41,10 @@ public class EmailService {
         @SneakyThrows
         public void sendEmail(String to, String subject, String body) {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            if (sender != null && !sender.isBlank()) {
+                helper.setFrom(sender.trim());
+            }
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(body, true); // true để chỉ định nội dung là HTML
@@ -52,6 +55,9 @@ public class EmailService {
 
     public void sendEmailOTP(String to, String subject, String text) {
         SimpleMailMessage message = new SimpleMailMessage();
+        if (sender != null && !sender.isBlank()) {
+            message.setFrom(sender.trim());
+        }
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);

@@ -9,7 +9,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
     <!-- SweetAlert2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-dark@4/dark.min.css" rel="stylesheet">
 
@@ -147,7 +146,7 @@
                 <h5 class="card-title" style="color: #00040a; padding-top: 20px; font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center;" th:text="${sp.tensp}">Hihi</h5>
                 <!-- Hiển thị giá thấp nhất -->
 
-                <p class="card-text" style="color: red; padding-top: 10px; text-align: center;" th:text="${#numbers.formatDecimal(sp.minPrice, 1, 'POINT',0, 'COMMA')} + '₫'"></p>
+                <p class="card-text" style="color: red; padding-top: 10px; text-align: center;" th:text="${sp.minPrice != null ? #numbers.formatDecimal(sp.minPrice, 1, 'POINT',0, 'COMMA') + '₫' : 'Liên hệ'}"></p>
             </div>
             <!-- Đóng và mở div.row sau mỗi 4 sản phẩm -->
             <th:block th:if="${i.count % 4 == 3}">

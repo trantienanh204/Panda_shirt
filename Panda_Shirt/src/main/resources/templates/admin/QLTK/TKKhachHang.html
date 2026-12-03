@@ -85,9 +85,9 @@
                      alt="Hình ảnh"
                      style="width: 40px; height: auto;"/>
                 <img th:if="${tkkhachhang.image == null}"
-                     src="@{/images/default-avatar.png}"
-                     alt=""
-                     style="width: 100px; height: auto;"/>
+                     th:src="@{/Image/panda_logo.png}"
+                     alt="Ảnh mặc định"
+                     style="width: 40px; height: auto;"/>
             </td>
             <td th:text="${tkkhachhang.makhachhang}"></td>
             <td th:text="${tkkhachhang.tenkhachhang}"></td>

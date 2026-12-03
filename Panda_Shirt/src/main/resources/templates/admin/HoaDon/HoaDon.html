@@ -70,7 +70,7 @@
             <td th:text="${hd.nhanVien?.tennhanvien ?: '—'}"></td>
             <td th:text="${hd.khachHang?.tenkhachhang ?: 'Khách lẻ'}"></td>
             <td th:text="${hd.khachHang?.sdt ?: 'Trống'}"></td>
-            <td th:text="${#numbers.formatDecimal(hd.thanhtien, 1, 'POINT',0, 'COMMA')}"></td>
+            <td th:text="${hd.thanhtien != null ? #numbers.formatDecimal(hd.thanhtien, 1, 'POINT',0, 'COMMA') : '0'}"></td>
             <td th:text="${hd.ngaymua}"></td>
             <td th:text="${hd.hinhthucmuahang == true ?'Trực tuyến':'Trực tiếp'}"></td>
             <td>

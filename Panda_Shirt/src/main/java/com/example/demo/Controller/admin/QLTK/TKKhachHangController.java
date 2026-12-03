@@ -242,15 +242,14 @@ public class TKKhachHangController {
     @GetMapping("/image/{id}")
     public ResponseEntity<byte[]> getImages(@PathVariable Integer id) {
         Optional<KhachHang> khachHang = Optional.ofNullable(khachHangService.findById(id));
-        if (khachHang.isPresent()) {
+        if (khachHang.isPresent() && khachHang.get().getImage() != null && khachHang.get().getImage().length > 0) {
             byte[] image = khachHang.get().getImage();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.IMAGE_JPEG);
             headers.setContentLength(image.length);
             return new ResponseEntity<>(image, headers, HttpStatus.OK);
-        } else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
     // thay đổi trạng thái
     @PostMapping("/tkkhachhang/change")

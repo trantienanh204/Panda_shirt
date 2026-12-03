@@ -25,10 +25,10 @@ public class VNPayService {
 
     public VNPayService(@Value("${vnpay.tmn-code:}") String merchant, @Value("${vnpay.hash-secret:}") String secret,
                         @Value("${vnpay.pay-url:}") String payUrl, @Value("${vnpay.return-url:}") String returnUrl) {
-        this.merchant = merchant;
-        this.secret = secret;
-        this.payUrl = payUrl;
-        this.returnUrl = returnUrl;
+        this.merchant = merchant == null ? "" : merchant.trim();
+        this.secret = secret == null ? "" : secret.trim();
+        this.payUrl = payUrl == null ? "" : payUrl.trim();
+        this.returnUrl = returnUrl == null ? "" : returnUrl.trim();
     }
 
     public String createOrder(int orderId, BigDecimal amount, String ip) {
@@ -46,7 +46,7 @@ public class VNPayService {
         fields.put("vnp_OrderType", "other");
         fields.put("vnp_Locale", "vn");
         fields.put("vnp_ReturnUrl", returnUrl);
-        fields.put("vnp_IpAddr", ip);
+        fields.put("vnp_IpAddr", normalizeIpv4(ip));
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
         fields.put("vnp_CreateDate", format.format(now));
@@ -73,6 +73,13 @@ public class VNPayService {
         } catch (IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    private static String normalizeIpv4(String ip) {
+        if (ip == null || ip.isBlank()) return "127.0.0.1";
+        String candidate = ip.split(",")[0].trim();
+        if (candidate.contains(":")) return "127.0.0.1";
+        return candidate;
     }
 
     private static String canonical(Map<String, String> fields) {

@@ -75,7 +75,7 @@ public class sanphanController {
     @GetMapping("/Listnxs")
     public List<Map<String, Object>> ListNXS() {
         return sanPhamService.getallNXS().stream()
-                .filter(nxs -> nxs.getTrangthai()==1)
+                .filter(nxs -> Integer.valueOf(1).equals(nxs.getTrangthai()))
                 .map(nxs -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", nxs.getId());
@@ -87,7 +87,7 @@ public class sanphanController {
     //dac biet
     @GetMapping("/Listdanhmuc")
     public List<Map<String, Object>> ListDanhmuc() {
-        return sanPhamService.getallDanhmuc().stream().filter(danhMuc -> danhMuc.getTrangthai()==1).map(danhmuc -> {
+        return sanPhamService.getallDanhmuc().stream().filter(danhMuc -> Integer.valueOf(1).equals(danhMuc.getTrangthai())).map(danhmuc -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", danhmuc.getId());
             map.put("text", danhmuc.getTendanhmuc());
@@ -97,7 +97,7 @@ public class sanphanController {
 
     @GetMapping("/Listchatlieu")
     public List<Map<String, Object>> ListChatLieu() {
-        return sanPhamService.getallCL().stream().filter(chatlieu -> chatlieu.getTrangThai()==0).map(chatlieu -> {
+        return sanPhamService.getallCL().stream().filter(chatlieu -> Integer.valueOf(0).equals(chatlieu.getTrangThai())).map(chatlieu -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", chatlieu.getId());
             map.put("text", chatlieu.getTenChatLieu());
@@ -108,7 +108,7 @@ public class sanphanController {
     //dac biet
     @GetMapping("/Listthuonghieu")
     public List<Map<String, Object>> ListThuongHieu() {
-        return sanPhamService.getallthuonghieu().stream().filter(thuonghieu -> thuonghieu.getTrangthai()==1).map(thuonghieu -> {
+        return sanPhamService.getallthuonghieu().stream().filter(thuonghieu -> Integer.valueOf(1).equals(thuonghieu.getTrangthai())).map(thuonghieu -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", thuonghieu.getId());
             map.put("text", thuonghieu.getTenthuonghieu());
@@ -118,7 +118,7 @@ public class sanphanController {
 
     @GetMapping("/Listcoao")
     public List<Map<String, Object>> ListCoAo() {
-        return sanPhamService.getallcoao().stream().filter(coAo -> coAo.getTrangThai()==0).map(coao -> {
+        return sanPhamService.getallcoao().stream().filter(coAo -> Integer.valueOf(0).equals(coAo.getTrangThai())).map(coao -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", coao.getId());
             map.put("text", coao.getTen());
@@ -128,7 +128,7 @@ public class sanphanController {
 
     @GetMapping("/Listkichthuoc")
     public List<Map<String, Object>> Listkichthuoc() {
-        return sanPhamService.getallkichco().stream().filter(kichThuoc -> kichThuoc.getTrangthai()==0).map(coao -> {
+        return sanPhamService.getallkichco().stream().filter(kichThuoc -> Integer.valueOf(0).equals(kichThuoc.getTrangthai())).map(coao -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", coao.getId());
             map.put("text", coao.getTen());
@@ -138,7 +138,7 @@ public class sanphanController {
 
     @GetMapping("/Listmausac")
     public List<Map<String, Object>> Listmausac() {
-        return sanPhamService.getallmausac().stream().filter(mauSac -> mauSac.getTrangthai()==0).map(mausac -> {
+        return sanPhamService.getallmausac().stream().filter(mauSac -> Integer.valueOf(0).equals(mauSac.getTrangthai())).map(mausac -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", mausac.getId());
             map.put("text", mausac.getTen());
@@ -237,15 +237,14 @@ public class sanphanController {
     @GetMapping("sanpham/hinh-anh/{id}")
     public ResponseEntity<byte[]> getImage(@PathVariable Integer id) {
         Optional<SanPham> sanPhamOptional = Optional.ofNullable(sanPhamService.Listtimkiemsp(id));
-        if (sanPhamOptional.isPresent()) {
+        if (sanPhamOptional.isPresent() && sanPhamOptional.get().getAnhsp() != null && sanPhamOptional.get().getAnhsp().length > 0) {
             byte[] image = sanPhamOptional.get().getAnhsp();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.IMAGE_JPEG);  // Đảm bảo ảnh là JPEG hoặc có thể là PNG
             headers.setContentLength(image.length);
             return new ResponseEntity<>(image, headers, HttpStatus.OK);
-        } else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 
 

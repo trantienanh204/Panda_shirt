@@ -48,7 +48,7 @@ public class ThongKeService {
     // Tính tổng doanh thu
     public BigDecimal calculateTotalRevenue() {
         return hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1)
+                .filter(hd -> Integer.valueOf(1).equals(hd.getTrangthai()))
                 .map(hd -> hd.getThanhtien() != null ? hd.getThanhtien() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -57,7 +57,7 @@ public class ThongKeService {
     public Map<Integer, BigDecimal> calculateMonthlyRevenue() {
         int year = LocalDate.now().getYear();
         return hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1)
+                .filter(hd -> Integer.valueOf(1).equals(hd.getTrangthai()))
                 .filter(hd -> hd.getNgaymua() != null && hd.getNgaymua().getYear() == year)
                 .collect(Collectors.groupingBy(
                         hd -> hd.getNgaymua().getMonthValue(),
@@ -72,7 +72,7 @@ public class ThongKeService {
     // Đếm số hóa đơn thành công
     public long countSuccessfulProducts() {
         return hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1)
+                .filter(hd -> Integer.valueOf(1).equals(hd.getTrangthai()))
                 .count();
     }
 
@@ -94,7 +94,7 @@ public class ThongKeService {
 
         // Lọc hóa đơn
         List<HoaDon> danhSachHoaDon = hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1)
+                .filter(hd -> Integer.valueOf(1).equals(hd.getTrangthai()))
                 .collect(Collectors.toList());
 
         for (HoaDon hoaDon : danhSachHoaDon) {

@@ -40,7 +40,7 @@ public class SearchController {
     }
 
     @GetMapping("/search")
-    public String search(@RequestParam("query") String query,
+    public String search(@RequestParam(value = "query", defaultValue = "") String query,
                          @RequestParam(value = "category", required = false) String categoryId,
                          @RequestParam(value = "brand", required = false) String brand,
                          @RequestParam(value = "priceRange", required = false) String priceRange,
@@ -48,23 +48,26 @@ public class SearchController {
         List<SanPham> searchResults;
 
         // Tìm kiếm theo từ khóa và danh mục
-        if (categoryId == null || categoryId.isEmpty()) {
+        if (categoryId == null || categoryId.isBlank()) {
             searchResults = sanPhamService.searchSanPham(query);
         } else {
-            searchResults = sanPhamService.searchSanPhamByCategory(query, Integer.parseInt(categoryId));
+            searchResults = sanPhamService.searchSanPhamByCategory(query, Integer.parseInt(categoryId.trim()));
         }
 
         // Lọc kết quả theo thương hiệu
-        if (brand != null && !brand.isEmpty()) {
+        if (brand != null && !brand.isBlank()) {
             searchResults = searchResults.stream()
-                    .filter(sp -> sp.getThuongHieu() != null && sp.getThuongHieu().getTenthuonghieu().equalsIgnoreCase(brand))
+                    .filter(sp -> sp.getThuongHieu() != null
+                            && sp.getThuongHieu().getTenthuonghieu() != null
+                            && sp.getThuongHieu().getTenthuonghieu().equalsIgnoreCase(brand))
                     .collect(Collectors.toList());
         }
 
         // Lọc kết quả theo giá
-        if (priceRange != null && !priceRange.isEmpty()) {
+        if (priceRange != null && !priceRange.isBlank()) {
             searchResults = searchResults.stream()
                     .filter(sp -> {
+                        if (sp.getMinPrice() == null) return false;
                         switch (priceRange) {
                             case "low":
                                 return sp.getMinPrice() < 100000;

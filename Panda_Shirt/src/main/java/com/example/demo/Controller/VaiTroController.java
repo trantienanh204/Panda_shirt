@@ -19,11 +19,11 @@ public class VaiTroController {
         model.addAttribute("role", role);
         // Điều hướng tới các trang tương ứng với từng role
         if ("admin".equals(role)) {
-            return "redirect:/admin/SanPham"; // Admin: chuyển đến trang sản phẩm
+            return "redirect:/panda/hienthi"; // Admin: chuyển đến trang sản phẩm
         }  else if ("nhanvien".equals(role)) {
-            return "redirect:/nhanvien/BanHang"; // PR Staff: chuyển đến trang quản lý bài viết
+            return "redirect:/panda/banhangoffline/hienthi"; // Nhân viên: chuyển đến bán hàng tại quầy
         } else {
-            return "redirect:/dashboard"; // Trường hợp không xác định, quay về dashboard
+            return "redirect:/panda/trangchu"; // Trường hợp không xác định, quay về trang chủ
         }
     }
 }

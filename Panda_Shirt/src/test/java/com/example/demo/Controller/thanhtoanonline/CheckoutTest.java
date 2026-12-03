@@ -60,4 +60,16 @@ class CheckoutTest {
         assertTrue(url.contains("vnp_Amount=3000000000"));
         assertTrue(url.contains("vnp_TxnRef=PANDA19"));
     }
+
+    @Test
+    void trimsConfigAndNormalizesForwardedIpv4() {
+        VNPayService padded = new VNPayService(" merchant ", " test-key ", " https://example.invalid/pay ", " https://example.invalid/result ");
+        String url = padded.createOrder(21, new BigDecimal("10000"), "203.0.113.5, 10.0.0.1");
+        assertTrue(url.startsWith("https://example.invalid/pay?"));
+        assertTrue(url.contains("vnp_TmnCode=merchant"));
+        assertTrue(url.contains("vnp_IpAddr=203.0.113.5"));
+
+        String loopbackUrl = padded.createOrder(22, new BigDecimal("10000"), "0:0:0:0:0:0:0:1");
+        assertTrue(loopbackUrl.contains("vnp_IpAddr=127.0.0.1"));
+    }
 }

@@ -105,10 +105,10 @@
         </tr>
         <tr th:each="dd,i: ${listcd}">
             <td th:text="${(currentPage * pageSize) + i.index + 1}"></td>
-            <td th:text="${dd.hoaDon.mahoadon}"></td>
-            <td th:text="${dd.khachHang.tenkhachhang}"></td>
-            <td th:text="${dd.ngaytao != null ? #temporals.format(dd.hoaDon.ngaymua, 'dd/MM/yyyy') : ''}"></td>
-            <td th:text="${#numbers.formatDecimal(dd.tongtien, 1, 'POINT',0, 'COMMA')}"></td>
+            <td th:text="${dd.hoaDon?.mahoadon}"></td>
+            <td th:text="${dd.khachHang?.tenkhachhang}"></td>
+            <td th:text="${dd.hoaDon?.ngaymua != null ? #temporals.format(dd.hoaDon.ngaymua, 'dd/MM/yyyy') : ''}"></td>
+            <td th:text="${dd.tongtien != null ? #numbers.formatDecimal(dd.tongtien, 1, 'POINT',0, 'COMMA') : '0'}"></td>
 
             <td th:if="${dd.trangThai != 'Hoàn thành'}">
                 <span

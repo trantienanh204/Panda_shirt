@@ -205,15 +205,14 @@ public class TKNhanVienController {
     @GetMapping("/hinh-anh/{id}")
     public ResponseEntity<byte[]> getImage(@PathVariable Integer id) {
         Optional<NhanVien> nhanVienOptional = Optional.ofNullable(nhanVienService.findById(id));
-        if (nhanVienOptional.isPresent()) {
+        if (nhanVienOptional.isPresent() && nhanVienOptional.get().getImage() != null && nhanVienOptional.get().getImage().length > 0) {
             byte[] image = nhanVienOptional.get().getImage();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.IMAGE_JPEG);
             headers.setContentLength(image.length);
             return new ResponseEntity<>(image, headers, HttpStatus.OK);
-        } else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
     // update
     @GetMapping("/tknhanvien/update")

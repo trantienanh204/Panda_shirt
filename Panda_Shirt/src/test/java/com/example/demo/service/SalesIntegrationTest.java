@@ -117,6 +117,42 @@ class SalesIntegrationTest {
         assertEquals(0, new BigDecimal("200").compareTo(em.find(HoaDon.class, first).getThanhtien()));
     }
 
+    @Test
+    void vnpayReturnConfirmsOrderAndRendersResultPage() throws Exception {
+        var row = new GioHang();
+        var customer = new KhachHang();
+        tx.executeWithoutResult(status -> {
+            var account = new TaiKhoan();
+            account.setTenDangNhap("vnpay-buyer@example.test");
+            account.setMatKhau("fixture");
+            em.persist(account);
+            customer.setTaiKhoan(account);
+            customer.setTenkhachhang("Vnpay Buyer");
+            customer.setSdt("0912345679");
+            customer.setDiachi("Test address");
+            em.persist(customer);
+            row.setKhachHang(customer);
+            row.setSanPhamChiTiet(product());
+            row.setSoluong(2);
+            em.persist(row);
+        });
+        checkout.place("vnpay-buyer@example.test", List.of(row.getId()), "BankTransfer", "", "", "127.0.0.1");
+        int orderId = em.createQuery("select d.id from DonHang d where d.khachHang.id = :id", Integer.class)
+                .setParameter("id", customer.getId()).getSingleResult();
+
+        String query = "vnp_Amount=20000&vnp_BankCode=NCB&vnp_PayDate=20261203193500&vnp_ResponseCode=00"
+                + "&vnp_TmnCode=test&vnp_TransactionNo=14000001&vnp_TransactionStatus=00&vnp_TxnRef=PANDA" + orderId;
+        String hash = com.example.demo.Controller.thanhtoanonline.VnpayConfig.hmacSHA512("test-only", query);
+
+        String html = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/vnpay-payment?" + query + "&vnp_SecureHash=" + hash))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("Thanh toán thành công"));
+        assertTrue(html.contains("PANDA" + orderId));
+        assertEquals("Chờ duyệt", em.find(DonHang.class, orderId).getTrangThai());
+    }
+
     private int newDraft() {
         var response = (java.util.Map<?, ?>) counter.taohoadon().getBody();
         return (int) response.get("id");

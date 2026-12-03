@@ -64,7 +64,7 @@ public class TrangChuController {
         List<Map<String, Object>> processedSanPhamList = new ArrayList<>();
 
         for (SanPham sp : sanphamList) {
-            if (sp.getTrangthai() == 1) {
+            if (Integer.valueOf(1).equals(sp.getTrangthai())) {
                 Map<String, Object> spMap = new HashMap<>();
                 spMap.put("id", sp.getId());
                 spMap.put("masp", sp.getMasp());
