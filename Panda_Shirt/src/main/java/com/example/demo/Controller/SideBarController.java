@@ -24,7 +24,7 @@ public class SideBarController {
     public String hienthi(Model model) {
         String role = "admin"; //Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role); // Truyền role xuống view
-        return "/admin/QLSP/SanPham";
+        return "admin/QLSP/SanPham";
     }
 //    khi chưa code back-end thì chỉ có phần font-end
 //    ta trả về một giao diện bth
@@ -38,14 +38,14 @@ public class SideBarController {
     public String sanpham(Model model) {
         String role = "admin"; //Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);
-        return "/admin/QLSP/SanPham";
+        return "admin/QLSP/SanPham";
     }
 
     @GetMapping("/sanpham/spct")
     public String xemspct(Model model) {
         String role = "admin"; // Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);
-        return "/admin/QLSP/xemspct"; // Trả về template
+        return "admin/QLSP/xemspct"; // Trả về template
     }
 
 
@@ -53,7 +53,7 @@ public class SideBarController {
     public String ctsp(Model model) {
         String role = "admin"; //Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);
-        return "/admin/QLSP/CTSP";
+        return "admin/QLSP/CTSP";
     }
     @GetMapping("/mausac")
     public String mausac(Model model) {

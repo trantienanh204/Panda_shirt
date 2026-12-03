@@ -13,6 +13,6 @@ public class BanHangController {
     public String hienthi(Model model){
         String role = "nhanvien"; //Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);
-        return "/nhanvien/BanHang";
+        return "nhanvien/BanHang";
     }
 }

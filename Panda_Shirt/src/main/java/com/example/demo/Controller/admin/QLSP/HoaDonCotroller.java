@@ -63,7 +63,7 @@ public class HoaDonCotroller {
         model.addAttribute("pageSize", listHD.getSize());
         List<HoaDonCT> listhdct = hoaDonCTRepository.findAll();
         model.addAttribute("listhdct",listhdct);
-        return "/admin/HoaDon/HoaDon";
+        return "admin/HoaDon/HoaDon";
     }
     @GetMapping("/chitiet")
     public String chiTietHoaDon(@RequestParam("id") Integer id, Model model) {
@@ -75,7 +75,7 @@ public class HoaDonCotroller {
         HoaDon HD = hoaDonRepository.findById(id).orElse(null);
         model.addAttribute("giagiam",HD);
         System.out.println(hd.getMahoadon());
-        return "/admin/HoaDon/HoaDon::hdct"; // Trả về fragment HTML
+        return "admin/HoaDon/HoaDon::hdct"; // Trả về fragment HTML
     }
 
     @GetMapping("update")

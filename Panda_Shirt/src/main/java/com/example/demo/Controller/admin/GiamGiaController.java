@@ -62,7 +62,7 @@ public class GiamGiaController {
         model.addAttribute("listkh", khachHangRespository.dskhhoatdong());
         model.addAttribute("pageSize", listVC.getSize());
 //        model.addAttribute("Voucher", new Voucher());
-        return "/admin/GiamGia";
+        return "admin/GiamGia";
     }
 
     @GetMapping("/viewadd")
@@ -259,7 +259,7 @@ public class GiamGiaController {
         model.addAttribute("Voucher", new Voucher());
         model.addAttribute("Voucher", voucherRepository.getReferenceById(id));
 
-        return "/admin/QLSP/UPDATE/UpdateVC";
+        return "admin/QLSP/UPDATE/UpdateVC";
     }
 
     @PostMapping("/update")

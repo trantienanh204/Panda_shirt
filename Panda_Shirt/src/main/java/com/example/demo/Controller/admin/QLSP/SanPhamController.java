@@ -12,7 +12,7 @@ public class SanPhamController {
 
     @GetMapping("/hienthi")
     public String hienthi(){
-        return "/View/SanPham";
+        return "View/SanPham";
     }
 
 }

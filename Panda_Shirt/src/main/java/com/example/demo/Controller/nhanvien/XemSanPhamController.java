@@ -61,7 +61,7 @@ public class XemSanPhamController {
         model.addAttribute("pageSize", listSP.getSize());
 
 
-        return "/nhanvien/XemSanPham";
+        return "nhanvien/XemSanPham";
     }
 
 
@@ -70,6 +70,6 @@ public class XemSanPhamController {
     public String chiTietHoaDon(@RequestParam("id") Integer id, Model model) {
         List<SanPhamChiTiet> spct = sanPhamChiTietRepository.findsanphamct(id);
         model.addAttribute("spct", spct);
-        return "/nhanvien/XemSanPham :: chiTiet"; // Trả về fragment HTML
+        return "nhanvien/XemSanPham :: chiTiet"; // Trả về fragment HTML
     }
 }

@@ -5,14 +5,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
-@RequestMapping("/panda")
 public class LoginController {
-    @GetMapping("/login")
+    @GetMapping("/")
+    public String root() {
+        return "redirect:/panda/trangchu";
+    }
+
+    @GetMapping("/panda/login")
     public String showLoginPage() {
         return "Login";
     }
 
-    @GetMapping("/error")
+    @GetMapping("/panda/error")
     public String loi() {
         return "error";
     }

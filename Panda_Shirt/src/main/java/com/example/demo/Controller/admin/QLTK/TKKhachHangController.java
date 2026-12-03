@@ -64,7 +64,7 @@ public class TKKhachHangController {
         model.addAttribute("tenkh", tenkh);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listKH.getSize());
-        return "/admin/QLTK/TKKhachHang";
+        return "admin/QLTK/TKKhachHang";
     }
     // show form add tk khách hàng
     @GetMapping("/tkkhachhang/save")

@@ -63,7 +63,7 @@ public class TKNhanVienController {
         model.addAttribute("tennv", tennv);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listNV.getSize());
-        return "/admin/QLTK/TKNhanVien";
+        return "admin/QLTK/TKNhanVien";
     }
     @GetMapping("/tknhanvien/create")
     public String showFormSave(Model model){
@@ -233,7 +233,7 @@ public class TKNhanVienController {
         boolean hasErrors = false;
 
         if(result.hasErrors()){
-            return "/admin/QLTK/UPDATE/UpdateTKNhanVien";
+            return "admin/QLTK/UPDATE/UpdateTKNhanVien";
         }
 //        if (taiKhoanRepository.existsByTenDangNhap(nhanVien.getTentaikhoan())) {
 //            model.addAttribute("emailExist","Email này đã được đăng ký");
@@ -251,7 +251,7 @@ public class TKNhanVienController {
         }
         // show lỗi
         if (hasErrors) {
-            return "/admin/QLTK/UPDATE/UpdateTKNhanVien";
+            return "admin/QLTK/UPDATE/UpdateTKNhanVien";
         }
 
         NhanVien checkNhanVien  = nhanVienService.findById(nhanVien.getId());

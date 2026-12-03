@@ -14,6 +14,6 @@ public class KhachHangController {
     @GetMapping("/hienthi")
     public String hienthi(Model model){
         model.addAttribute("listkh", khachHangRespository.findAll());
-        return "/admin/GiamGia";
+        return "admin/GiamGia";
     }
 }

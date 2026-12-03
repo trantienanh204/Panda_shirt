@@ -83,7 +83,7 @@ public class TrangChuController {
             }
         }
         model.addAttribute("sanpham", processedSanPhamList);
-        return "/khachhang/TrangChu";
+        return "khachhang/TrangChu";
     }
 
 
@@ -121,7 +121,7 @@ public class TrangChuController {
             List<Map<String, Object>> sizesAndColors = sanPhamService.getSizesAndColors(id);
             model.addAttribute("sizesAndColors", sizesAndColors);
         }
-        return "/khachhang/SPCT";
+        return "khachhang/SPCT";
     }
 
         @PreAuthorize("isAuthenticated()")
@@ -156,7 +156,7 @@ public class TrangChuController {
             }).collect(Collectors.toList());
 
             model.addAttribute("cartItems", processedCartItems);
-            return "/khachhang/GioHang";
+            return "khachhang/GioHang";
         }
 
 
@@ -190,7 +190,7 @@ public class TrangChuController {
         model.addAttribute("danggiao", danggiao);
         model.addAttribute("hoanthanh", hoanthanh);
         model.addAttribute("dahuy", dahuy);
-        return "/khachhang/TaiKhoan";
+        return "khachhang/TaiKhoan";
     }
 
     @GetMapping("/thanhtoan")

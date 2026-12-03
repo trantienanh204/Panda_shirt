@@ -59,7 +59,7 @@ public class DuyetDonController {
         model.addAttribute("Date", Date);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listDH.getSize());
-        return "/nhanvien/DuyetDon";
+        return "nhanvien/DuyetDon";
     }
 
     @GetMapping("/hienthi/daduyet")
@@ -90,7 +90,7 @@ public class DuyetDonController {
         model.addAttribute("Date", Date);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listDH.getSize());
-        return "/nhanvien/DuyetDon";
+        return "nhanvien/DuyetDon";
     }
 
     @GetMapping("/hienthi/danggiao")
@@ -116,7 +116,7 @@ public class DuyetDonController {
         model.addAttribute("Date", Date);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listDH.getSize());
-        return "/nhanvien/DuyetDon";
+        return "nhanvien/DuyetDon";
     }
 
     @GetMapping("/hienthi/hoanthanh")
@@ -142,7 +142,7 @@ public class DuyetDonController {
         model.addAttribute("Date", Date);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listDH.getSize());
-        return "/nhanvien/DuyetDon";
+        return "nhanvien/DuyetDon";
     }
 
     @GetMapping("/hienthi/dahuy")
@@ -173,7 +173,7 @@ public class DuyetDonController {
         model.addAttribute("Date", Date);
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("pageSize", listDH.getSize());
-        return "/nhanvien/DuyetDon";
+        return "nhanvien/DuyetDon";
     }
 
     @GetMapping("/update/{id}")
@@ -191,7 +191,7 @@ public class DuyetDonController {
                 .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
                 .collect(Collectors.toList());
         model.addAttribute("listsp", sanPhamChiTiet);
-        return "/nhanvien/Update/DuyetDonUpdate";
+        return "nhanvien/Update/DuyetDonUpdate";
     }
 
     @GetMapping("/update2/{id}")
@@ -208,7 +208,7 @@ public class DuyetDonController {
                 .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
                 .collect(Collectors.toList());
         model.addAttribute("listsp", sanPhamChiTiet);
-        return "/nhanvien/Update/DuyetDonUpdate2";
+        return "nhanvien/Update/DuyetDonUpdate2";
     }
 
     @GetMapping("/update3/{id}")
@@ -225,7 +225,7 @@ public class DuyetDonController {
                 .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
                 .collect(Collectors.toList());
         model.addAttribute("listsp", sanPhamChiTiet);
-        return "/nhanvien/Update/DuyetDonUpdate3";
+        return "nhanvien/Update/DuyetDonUpdate3";
     }
 
     private NhanVien staff(UserDetails principal) {
@@ -290,7 +290,7 @@ public class DuyetDonController {
                 .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
                 .collect(Collectors.toList());
         model.addAttribute("listsp", sanPhamChiTiet);
-        return "/nhanvien/Update/DuyetDonDetal";
+        return "nhanvien/Update/DuyetDonDetal";
     }
 
     @GetMapping("/chitietdonhang/{id}")
@@ -308,6 +308,6 @@ public class DuyetDonController {
                 .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
                 .collect(Collectors.toList());
         model.addAttribute("listsp", sanPhamChiTiet);
-        return "/khachhang/ChiTietDonHang";
+        return "khachhang/ChiTietDonHang";
     }
 }

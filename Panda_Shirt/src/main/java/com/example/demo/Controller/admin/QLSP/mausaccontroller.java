@@ -50,7 +50,7 @@ public class mausaccontroller {
         model.addAttribute("MauSac", new MauSac());
         model.addAttribute("pageSize", listMS.getSize());
 
-        return "/admin/QLSP/MauSac";
+        return "admin/QLSP/MauSac";
     }
 
     @PostMapping("/add")
@@ -112,7 +112,7 @@ public class mausaccontroller {
         MauSac mauSac = new MauSac();
         mauSac.setTrangthai(0); // Giá trị mặc định là 0 (Hoạt động)
         model.addAttribute("MauSac",mauSac);
-        return "/admin/QLSP/ADD/AddMS";
+        return "admin/QLSP/ADD/AddMS";
     }
 
     @PostMapping("/remove/{id}")
@@ -133,7 +133,7 @@ public class mausaccontroller {
         String role = "admin"; //Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);
         model.addAttribute("MauSac", mauSacRepsitory.getReferenceById(id));
-        return "/admin/QLSP/UPDATE/UpdateMS";
+        return "admin/QLSP/UPDATE/UpdateMS";
     }
 
     @PostMapping("/update")

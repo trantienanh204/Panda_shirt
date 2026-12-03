@@ -44,7 +44,7 @@ public class ChatLieuController {
         model.addAttribute("trangthai", trangthai);
         model.addAttribute("ChatLieu", new ChatLieu());
         model.addAttribute("pageSize", listCL.getSize());
-        return "/admin/QLSP/ChatLieu";
+        return "admin/QLSP/ChatLieu";
     }
 
     @GetMapping("/add")
@@ -78,7 +78,7 @@ public class ChatLieuController {
         // Kiểm tra tên chất liệu đã tồn tại
         if (chatLieuRespository.existsChatLieuByTenChatLieu(chatLieu.getTenChatLieu())) {
             model.addAttribute("errorten", "Tên chất liệu đã tồn tại");
-            return "admin/QLSP/ADD/addChatLieu";
+            return "admin/QLSP/ADD/AddChatLieu";
         }
 
         // Thêm mới hoặc cập nhật

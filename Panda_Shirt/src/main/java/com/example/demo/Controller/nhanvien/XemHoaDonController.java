@@ -56,7 +56,7 @@ public class XemHoaDonController {
         model.addAttribute("pageSize", listHD.getSize());
         List<HoaDonCT> listhdct = hoaDonCTRepository.findAll();
         model.addAttribute("listhdct",listhdct);
-        return "/nhanvien/XemHoaDon";
+        return "nhanvien/XemHoaDon";
     }
 
     @GetMapping("/chitiet")
@@ -70,7 +70,7 @@ public class XemHoaDonController {
 //        HoaDon hoaDon = hoaDonRepository.finid(15);
 //        model.addAttribute("hoaDon", hoaDon);
 
-        return "/nhanvien/XemHoaDon :: chiTiet"; // Trả về fragment HTML
+        return "nhanvien/XemHoaDon :: chiTiet"; // Trả về fragment HTML
     }
     private NhanVien mapToNhanvien(NhanVienDTO dto) {
         NhanVien nhanVien = new NhanVien();

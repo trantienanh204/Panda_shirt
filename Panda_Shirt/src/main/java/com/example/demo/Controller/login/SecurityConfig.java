@@ -34,7 +34,7 @@ public class SecurityConfig {
         return http.cors(withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/Image/**", "/image/**", "/CSS/**", "/Javascrip/**", "/favicon.ico",
+                        .requestMatchers("/", "/Image/**", "/image/**", "/CSS/**", "/Javascrip/**", "/favicon.ico",
                                 "/panda/error", "/panda/login", "/panda/register", "/panda/verify", "/panda/verifyOtp")
                                 .permitAll()
                         .requestMatchers(HttpMethod.GET, "/panda/trangchu", "/panda/search", "/panda/sanphamchitiet/{id}",

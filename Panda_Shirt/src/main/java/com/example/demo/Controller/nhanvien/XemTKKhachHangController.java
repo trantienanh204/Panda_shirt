@@ -51,7 +51,7 @@ public class XemTKKhachHangController {
         model.addAttribute("pageSize", listKH.getSize());
         List<KhachHang> listKhachHang = khachHangRepository.findAll(); // Lấy danh sách khách hàng
         model.addAttribute("listKhachHang", listKhachHang); // Thêm vào model
-        return "/nhanvien/XemTKKH";
+        return "nhanvien/XemTKKH";
     }
     @GetMapping("/chitiet")
     @ResponseBody

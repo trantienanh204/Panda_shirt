@@ -45,7 +45,7 @@ public class kichthuocController {
         model.addAttribute("trangthai", trangthai);
         model.addAttribute("KichThuoc", new KichThuoc());
         model.addAttribute("pageSize", listKT.getSize());
-        return "/admin/QLSP/KichThuoc";
+        return "admin/QLSP/KichThuoc";
     }
 
     @PostMapping("/add")
@@ -113,7 +113,7 @@ public class kichthuocController {
         KichThuoc kichThuoc = new KichThuoc();
         kichThuoc.setTrangthai(0); // Giá trị mặc định là 0 (Hoạt động)
         model.addAttribute("KichThuoc",kichThuoc);
-        return "/admin/QLSP/ADD/AddKT";
+        return "admin/QLSP/ADD/AddKT";
     }
 
     @PostMapping("/remove/{id}")
@@ -133,7 +133,7 @@ public class kichthuocController {
         String role = "admin"; //Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);
         model.addAttribute("KichThuoc", kichThuocRepository.getReferenceById(id));
-        return "/admin/QLSP/Update/UpdateKT";
+        return "admin/QLSP/UPDATE/UpdateKT";
     }
     @PostMapping("/update")
     public String update(Model model, @ModelAttribute("KichThuoc") KichThuoc kichThuoc, RedirectAttributes redirectAttributes) {

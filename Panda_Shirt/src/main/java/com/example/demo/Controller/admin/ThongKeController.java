@@ -75,7 +75,7 @@ public class ThongKeController {
         model.addAttribute("monthlyRevenue", jsonMonthlyRevenue);
         model.addAttribute("productData", jsonProductData);
         model.addAttribute("role", role);
-        return "/admin/ThongKe";
+        return "admin/ThongKe";
     }
     // tk theo ngay
     @GetMapping("/thongkeDoanhThu")

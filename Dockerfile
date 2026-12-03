@@ -18,5 +18,6 @@ RUN chown app:app /app/app.jar
 
 USER app
 EXPOSE 8080
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
