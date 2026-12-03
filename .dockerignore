@@ -1,0 +1,13 @@
+.git
+.gitignore
+.idea
+.vscode
+.env
+*.md
+*.sql
+docker
+docker-compose.yml
+Panda_Shirt/.idea
+Panda_Shirt/.github
+Panda_Shirt/target
+Panda_Shirt/hs_err_pid*.log
