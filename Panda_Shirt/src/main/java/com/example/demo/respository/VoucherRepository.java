@@ -27,6 +27,18 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
 
     Optional<Voucher> findByMa(String ma);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Voucher v where v.ma = ?1")
+    Optional<Voucher> lockByMa(String ma);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Voucher v where v.id = ?1")
+    Optional<Voucher> lockForSale(int id);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "UPDATE VOUCHER SET SO_LUONG = CAST(SO_LUONG AS int) + 1 WHERE ID = ?1", nativeQuery = true)
+    int returnOne(int id);
+
 
 
 @Query("SELECT vc FROM Voucher vc WHERE " +

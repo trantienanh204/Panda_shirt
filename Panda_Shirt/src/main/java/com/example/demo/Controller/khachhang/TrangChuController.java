@@ -10,7 +10,7 @@ import com.example.demo.respository.nhanVien.DonHangRepository;
 import com.example.demo.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.demo.DTO.TaiKhoanDTO;
 import com.example.demo.entity.*;
@@ -166,7 +166,7 @@ public class TrangChuController {
         String tenDangNhap = userDetails.getUsername();
         TaiKhoanDTO taiKhoanDto = taiKhoanService.findByTenDangNhap(tenDangNhap);
         if (taiKhoanDto == null || taiKhoanDto.getKhachHangDTO() == null) {
-            return "redirect:/login";
+            return "redirect:/panda/login";
         }
         KhachHang khachHang = khachHangRepository.findById(taiKhoanDto.getKhachHangDTO().getId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy khách hàng"));
@@ -176,7 +176,9 @@ public class TrangChuController {
         // Sắp xếp danh sách đơn hàng theo ngày tạo giảm dần
         donHangs.sort(Comparator.comparing(DonHang::getId).reversed());
 
-        List<DonHang> choduyet = donHangs.stream().filter(d -> "Chờ duyệt".equals(d.getTrangThai())).collect(Collectors.toList());
+        List<DonHang> choduyet = donHangs.stream()
+                .filter(d -> "Chờ duyệt".equals(d.getTrangThai()) || "Chờ thanh toán".equals(d.getTrangThai()))
+                .collect(Collectors.toList());
         List<DonHang> daduyet = donHangs.stream().filter(d -> "Đã duyệt".equals(d.getTrangThai())).collect(Collectors.toList());
         List<DonHang> danggiao = donHangs.stream().filter(d -> "Đang giao".equals(d.getTrangThai())).collect(Collectors.toList());
         List<DonHang> hoanthanh = donHangs.stream().filter(d -> "Hoàn thành".equals(d.getTrangThai())).collect(Collectors.toList());
@@ -193,7 +195,7 @@ public class TrangChuController {
 
     @GetMapping("/thanhtoan")
     public String thanhtoan(){
-        return "/khachhang/ThanhToan";
+        return "redirect:/panda/giohang/thanhtoan";
 
     }
     @GetMapping("/test")
@@ -205,29 +207,18 @@ public class TrangChuController {
         return result;
     }
     @GetMapping("/donhangchitiet/chitiet")
-    public String chiTietHoaDon(@RequestParam("id") Integer id, Model model) {
-        try {
-            DonHang donHang = donHangRepository.findById(id).orElse(null);
-            if (donHang == null) {
-                throw new RuntimeException("Đơn hàng không tồn tại.");
-            }
-            model.addAttribute("DonHang", donHang);
+    public String chiTietHoaDon(@RequestParam("id") Integer id, Authentication authentication, Model model) {
+        DonHang donHang = donHangRepository.findByIdAndKhachHang_TaiKhoan_TenDangNhap(id, authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("DonHang", donHang);
 
-            List<HoaDonCT> hoaDonCT = hdctService.findID(donHang.getHoaDon().getId());
-            model.addAttribute("listhdct", hoaDonCT);
-
-            List<SanPhamChiTiet> sanPhamChiTiet = hoaDonCT.stream()
-                    .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
-                    .collect(Collectors.toList());
-            model.addAttribute("listsp", sanPhamChiTiet);
-
-            return "khachhang/TaiKhoan :: chiTiet"; // Trả về fragment HTML
-        } catch (Exception e) {
-            // Ghi log lỗi
-            System.err.println("Lỗi khi xử lý yêu cầu chi tiết đơn hàng: " + e.getMessage());
-            e.printStackTrace();
-            return "error"; // Trả về trang lỗi nếu có lỗi xảy ra
-        }
+        List<HoaDonCT> hoaDonCT = hdctService.findID(donHang.getHoaDon().getId());
+        model.addAttribute("listhdct", hoaDonCT);
+        List<SanPhamChiTiet> sanPhamChiTiet = hoaDonCT.stream()
+                .map(hdct -> sanPhamService.Listtimkiemspct(hdct.getSanPhamChiTiet().getId()))
+                .collect(Collectors.toList());
+        model.addAttribute("listsp", sanPhamChiTiet);
+        return "khachhang/TaiKhoan :: chiTiet";
     }
 
 

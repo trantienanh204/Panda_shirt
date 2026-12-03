@@ -38,7 +38,7 @@ public class TKKhachHangController {
     @Autowired
     TaiKhoanRepo taiKhoanRepo;
     @Autowired
-    VaiTroRepo vaiTroRepo;
+    VaiTroRepository vaiTroRepo;
     @Autowired
     ChiTietVaiTroRepo chiTietVaiTroRepo;
     @Autowired
@@ -202,13 +202,14 @@ public class TKKhachHangController {
             khachHang.setMakhachhang(maKhachHang);
             TaiKhoan tk = new TaiKhoan();
             ChiTietVaiTro ctvt = new ChiTietVaiTro();
-            int vaitro = 3;
+
 
             tk.setMatKhau(hashedPassword);
             tk.setTenDangNhap(tentk);
             taiKhoanRepo.save(tk);
 
-            VaiTro vt = vaiTroRepo.findById(vaitro).get();
+            VaiTro vt = vaiTroRepo.findByTenVaiTro("KHACHHANG")
+                .orElseThrow(() -> new IllegalStateException("Thiếu vai trò tài khoản trong cơ sở dữ liệu."));
             TaiKhoan tenDangNhap = taiKhoanRepo.findByTenDangNhap(tentk);
             System.out.println("vaitro " +vt.getTenVaiTro());
             System.out.println("tên " +tenDangNhap.getTenDangNhap());
@@ -252,7 +253,7 @@ public class TKKhachHangController {
         }
     }
     // thay đổi trạng thái
-    @GetMapping("/tkkhachhang/change")
+    @PostMapping("/tkkhachhang/change")
     public String changeStatus(@RequestParam("id") int id, Model model, RedirectAttributes redirectAttributes) {
         String role = "admin";
         model.addAttribute("role", role);

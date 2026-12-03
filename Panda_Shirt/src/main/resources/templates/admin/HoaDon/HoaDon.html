@@ -67,12 +67,12 @@
         <tr th:each="hd,i : ${lshd} ">
             <td th:text="${(currentPage * pageSize) + i.index + 1}"></td>
             <td th:text="${hd.mahoadon}"></td>
-            <td th:text="${hd.nhanVien.tennhanvien}"></td>
-            <td th:text="${hd.khachHang.tenkhachhang}"></td>
-            <td th:text="${hd.khachHang.sdt==null ?'Trống':hd.khachHang.sdt}"></td>
+            <td th:text="${hd.nhanVien?.tennhanvien ?: '—'}"></td>
+            <td th:text="${hd.khachHang?.tenkhachhang ?: 'Khách lẻ'}"></td>
+            <td th:text="${hd.khachHang?.sdt ?: 'Trống'}"></td>
             <td th:text="${#numbers.formatDecimal(hd.thanhtien, 1, 'POINT',0, 'COMMA')}"></td>
             <td th:text="${hd.ngaymua}"></td>
-            <td th:text="${hd.hinhthucmuahang != null ?'Trực tuyến':'Trực tiếp'}"></td>
+            <td th:text="${hd.hinhthucmuahang == true ?'Trực tuyến':'Trực tiếp'}"></td>
             <td>
                 <span class="status-label" th:classappend="${hd.trangthai == 1} ? 'status-green' : 'status-orange'"
                       th:text="${hd.trangthai == 1} ? 'Hoàn thành' : 'Đã hủy'"></span>
@@ -83,11 +83,11 @@
                    th:data-id="${hd.id}">
                     <i class="fa-solid fa-eye" style="color: #000000;font-size: 20px"></i>
                 </a>
-                <a class="btn " th:href="@{/panda/hoadon/xuatfile(id=${hd.id})}"
-                   onclick="openPrintPage(event)" target="_self">
-                    <i class="fa-solid fa-file-powerpoint" style="color: #000000;font-size: 20px"></i>
-                    <!--                    <i class="fa-regular fa-file-powerpoint" style="color: #000000;font-size: 20px"></i>-->
-                </a>
+                <form class="d-inline" th:action="@{/panda/hoadon/xuatfile}" method="post" target="_blank">
+                    <input type="hidden" name="id" th:value="${hd.id}">
+                    <button type="submit" class="btn" aria-label="In hóa đơn PDF"><i class="fa-solid fa-file-powerpoint" style="color: #000000;font-size: 20px"></i>
+                    <!--                    <i class="fa-regular fa-file-powerpoint" style="color: #000000;font-size: 20px"></i>--></button>
+                </form>
             </td>
         </tr>
         </tbody>
@@ -227,25 +227,6 @@
         }
     };
 
-    function openPrintPage(event) {
-        // Ngừng hành động mặc định của link
-        event.preventDefault();
-
-        // Lấy URL của thẻ <a> chứa href
-        var href = event.target.closest('a').getAttribute('href');
-
-        // Lấy ID từ URL (ví dụ: 'id=12345')
-        var urlParams = new URLSearchParams(href.split('?')[1]);
-        var invoiceId = urlParams.get('id');
-
-        // Mở trang in mới với ID
-        var printWindow = window.open('/panda/hoadon/xuatfile?id=' + invoiceId, '_blank');
-
-        // Khi trang in đã tải xong, gọi in
-        // printWindow.onload = function() {
-        //     printWindow.print();
-        // };
-    }
 </script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>

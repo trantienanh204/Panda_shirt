@@ -74,14 +74,14 @@
                         <div class="col-md-3">
                             <label class="form-label">Tên khách hàng</label>
                             <div class="input-group">
-                                <input type="text" th:field="*{hoaDon.khachHang.tenkhachhang}" class="form-control" readonly
+                                <input type="text" th:value="*{hoaDon.khachHang?.tenkhachhang ?: 'Khách lẻ'}" class="form-control" readonly
                                        style="background-color: white; color: black; pointer-events: none; border: 1px solid #ced4da;;">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Số điện thoại</label>
                             <div class="input-group">
-                                <input type="text" th:field="*{hoaDon.khachHang.sdt}" class="form-control" readonly
+                                <input type="text" th:value="*{sdt ?: hoaDon.khachHang?.sdt}" class="form-control" readonly
                                        style="background-color: white; color: black; pointer-events: none; border: 1px solid #ced4da;;">
                             </div>
                         </div>
@@ -112,7 +112,7 @@
                         </div>
                         <div class="col-md-9">
                             <label class="form-label">Địa chỉ</label>
-                            <input type="text" th:field="*{hoaDon.khachHang.diachi}" class="form-control" readonly
+                            <input type="text" th:value="*{diaChi ?: hoaDon.khachHang?.diachi}" class="form-control" readonly
                                    style="background-color: white; color: black; pointer-events: none; border: 1px solid #ced4da;;">
                         </div>
                     </div>

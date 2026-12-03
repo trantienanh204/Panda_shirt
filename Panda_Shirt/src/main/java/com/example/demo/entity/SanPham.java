@@ -59,7 +59,7 @@ public class SanPham {
     @JoinColumn(name = "ID_CO_AO", referencedColumnName = "id")
     private CoAo coAo;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "ID_CHAT_LIEU", referencedColumnName = "id")
     private ChatLieu chatLieu;
 

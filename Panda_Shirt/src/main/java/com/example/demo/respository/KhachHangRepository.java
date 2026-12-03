@@ -19,6 +19,12 @@ import java.util.Optional;
 
 @Repository
 public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select k from KhachHang k where k.id = :id")
+    Optional<KhachHang> lockCartOwner(@Param("id") int id);
+
+    Optional<KhachHang> findByTaiKhoan_TenDangNhap(String username);
+
     boolean existsKhachHangByMakhachhang(String makhachhang);
 
     boolean existsKhachHangBySdt(String sdt);

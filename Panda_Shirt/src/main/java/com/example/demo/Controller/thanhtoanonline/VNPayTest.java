@@ -9,9 +9,9 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class VNPayTest {
-    private static String vnpHashSecret = "QTSXO9PQEVDJCIRCWJVTDEKW4DLPIB17";
+    private static String vnpHashSecret = System.getenv("VNPAY_HASH_SECRET");
     private static String vnpPayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-    private static String vnp_TmnCode = "0AR5ALJG";
+    private static String vnp_TmnCode = System.getenv("VNPAY_TMN_CODE");
     private static String vnp_ReturnUrl = "http://localhost:8080/api/vnpay-payment";
 
     public static void main(String[] args) {

@@ -34,7 +34,7 @@ public class TKNhanVienController {
     @Autowired
     TaiKhoanRepo taiKhoanRepo;
     @Autowired
-    VaiTroRepo vaiTroRepo;
+    VaiTroRepository vaiTroRepo;
     @Autowired
     ChiTietVaiTroRepo chiTietVaiTroRepo;
     @Autowired
@@ -170,14 +170,17 @@ public class TKNhanVienController {
 
             String tentk = nhanVien.getTentaikhoan();
             // Lưu nhân viên vào cơ sở dữ liệu
-            int vaitro = 1;
-            if(nhanVien.getChucvu().equals("Nhân viên")){
-                vaitro = 2;
-            }
+            String position = java.text.Normalizer.normalize(nhanVien.getChucvu(), java.text.Normalizer.Form.NFC);
+            String accountRole = switch (position) {
+                case "Quản lý" -> "QUANLY";
+                case "Nhân viên" -> "NHANVIEN";
+                default -> throw new IllegalArgumentException("Chức vụ không hợp lệ.");
+            };
             tk.setMatKhau(hashedPassword);
             tk.setTenDangNhap(tentk);
             taiKhoanRepo.save(tk);
-            VaiTro vt = vaiTroRepo.findById(vaitro).get();
+            VaiTro vt = vaiTroRepo.findByTenVaiTro(accountRole)
+                .orElseThrow(() -> new IllegalStateException("Thiếu vai trò tài khoản trong cơ sở dữ liệu."));
             TaiKhoan tenDangNhap = taiKhoanRepo.findByTenDangNhap(tentk);
             System.out.println("vaitro " +vt.getTenVaiTro());
             System.out.println("tên " +tenDangNhap.getTenDangNhap());
@@ -257,18 +260,17 @@ public class TKNhanVienController {
             checkNhanVien.setManhanvien(nhanVien.getManhanvien());
             checkNhanVien.setTennhanvien(nhanVien.getTennhanvien());
             checkNhanVien.setTentaikhoan(nhanVien.getTentaikhoan());
-            checkNhanVien.setMatkhau(nhanVien.getMatkhau());
             checkNhanVien.setChucvu(nhanVien.getChucvu());
             checkNhanVien.setGioitinh(nhanVien.getGioitinh());
             checkNhanVien.setTrangthai(nhanVien.getTrangthai());
-            nhanVienService.saveSafftoDb(file,nhanVien);
+            nhanVienService.saveSafftoDb(file, checkNhanVien);
             redirectAttributes.addFlashAttribute("UpdateMassage","Cập nhật thành công !");
         }
         return "redirect:/panda/tknhanvien";
     }
 
     // thay đổi trạng thái
-    @GetMapping("/tknhanvien/change")
+    @PostMapping("/tknhanvien/change")
     public String changeStatus(@RequestParam("id") int id, Model model, RedirectAttributes redirectAttributes) {
         String role = "admin"; // Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);

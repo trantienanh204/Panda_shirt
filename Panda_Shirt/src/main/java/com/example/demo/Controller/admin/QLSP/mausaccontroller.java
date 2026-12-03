@@ -115,7 +115,7 @@ public class mausaccontroller {
         return "/admin/QLSP/ADD/AddMS";
     }
 
-    @GetMapping("/remove/{id}")
+    @PostMapping("/remove/{id}")
     public String removePB(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         MauSac mauSac = mauSacRepsitory.findById(id).orElse(null);
         if (mauSac != null) {

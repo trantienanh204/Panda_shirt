@@ -294,6 +294,7 @@
         fetch('/api/sendemails', {
             method: 'POST',
             headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content,
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({

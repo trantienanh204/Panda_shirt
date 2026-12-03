@@ -116,7 +116,7 @@ public class kichthuocController {
         return "/admin/QLSP/ADD/AddKT";
     }
 
-    @GetMapping("/remove/{id}")
+    @PostMapping("/remove/{id}")
     public String removePB(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         KichThuoc kichThuoc = kichThuocRepository.findById(id).orElse(null);
         if (kichThuoc != null) {

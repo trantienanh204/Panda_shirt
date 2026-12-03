@@ -87,7 +87,7 @@ public class HoaDon {
     private NhanVien nhanVien;
 
     @ManyToOne
-    @JoinColumn(name = "ID_KHACH_HANG", referencedColumnName = "id", nullable = false)
+    @JoinColumn(name = "ID_KHACH_HANG", referencedColumnName = "id")
     @JsonBackReference
     private KhachHang khachHang;
 

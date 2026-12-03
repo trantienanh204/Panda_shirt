@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -23,24 +24,28 @@ import java.util.List;
 
 public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
 
-    @Query("SELECT hd FROM HoaDon hd WHERE " +
+    @Query("SELECT hd FROM HoaDon hd LEFT JOIN hd.nhanVien nv LEFT JOIN hd.khachHang kh WHERE " +
+            "(hd.khachHang IS NOT NULL OR hd.nhanVien IS NOT NULL OR hd.trangthai <> 0) AND " +
             "(?1 IS NULL OR hd.mahoadon LIKE %?1%) AND " +
-            "(?2 IS NULL OR hd.nhanVien.tennhanvien LIKE %?2%) AND " +
-
-            "(?3 IS NULL OR hd.khachHang.tenkhachhang LIKE %?3%) AND " +
-            "(?4 IS NULL OR hd.trangthai = ?4)"+
-
-            "ORDER BY hd.ngaytao DESC")
-
+            "(?2 IS NULL OR ?2 = '' OR nv.tennhanvien LIKE %?2%) AND " +
+            "(?3 IS NULL OR ?3 = '' OR kh.tenkhachhang LIKE %?3%) AND " +
+            "(?4 IS NULL OR hd.trangthai = ?4) ORDER BY hd.ngaytao DESC")
     Page<HoaDon> findByMaAndTenAndTrangthaiHD(String mahd,String nv, String tenkh, Integer trangThai, Pageable pageable);
+
+    @Modifying
+    @Query("UPDATE HoaDon h SET h.lanin = COALESCE(h.lanin, 0) + 1 " +
+            "WHERE h.id = :id AND (:staff = false OR COALESCE(h.lanin, 0) < 4)")
+    int recordPrint(@Param("id") int id, @Param("staff") boolean staff);
 
     @Query("SELECT HD FROM HoaDon HD WHERE HD.id =:id ")
     HoaDon finid(Integer id);
 
-    @Query("SELECT MAX(h.mahoadon) FROM HoaDon h")
-    String findMaxMaHoaDon();
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select h from HoaDon h where h.id = ?1 and h.khachHang is null and h.nhanVien is null and h.trangthai = 0")
+    java.util.Optional<HoaDon> lockDraft(int id);
 
-    @Query("SELECT h FROM HoaDon h WHERE h.khachHang IS NULL")
+
+    @Query("SELECT h FROM HoaDon h WHERE h.khachHang IS NULL AND h.nhanVien IS NULL AND h.trangthai = 0")
     List<HoaDon> findHoaDonsWithNullId();
 
 
@@ -78,7 +83,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     @Query ("SELECT hd FROM HoaDon hd WHERE hd.nhanVien IS NULL")
     Page<HoaDon> hienthihd(Pageable pageable);
 
-    @Query("SELECT h FROM HoaDon h WHERE h.khachHang.id IS NULL ORDER BY h.id DESC")
+    @Query("SELECT h FROM HoaDon h WHERE h.khachHang IS NULL AND h.nhanVien IS NULL AND h.trangthai = 0 ORDER BY h.id DESC")
     List<HoaDon> findHoaDonsDesc();
 
     @Query("SELECT CASE WHEN COUNT(hd) > 0 THEN TRUE ELSE FALSE END " +
@@ -99,10 +104,10 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
 
 
 
-//    @Query("SELECT hd FROM HoaDon hd WHERE " +
+//    @Query("SELECT hd FROM HoaDon hd LEFT JOIN hd.nhanVien nv LEFT JOIN hd.khachHang kh WHERE " +
 //            "(?1 IS NULL OR hd.mahoadon LIKE %?1%) AND " +
-//            "(?2 IS NULL OR hd.nhanVien.tennhanvien LIKE %?2%) AND " +
-//            "(?3 IS NULL OR hd.khachHang.tenkhachhang LIKE %?3%) AND " +
+//            "(?2 IS NULL OR nv.tennhanvien LIKE %?2%) AND " +
+//            "(?3 IS NULL OR kh.tenkhachhang LIKE %?3%) AND " +
 //            "(?4 IS NULL OR hd.trangthai = ?4)"+
 //            "ORDER BY hd.ngaytao DESC")
 //    Page<HoaDon> findByMaAndTenAndTrangthaiHD(String mahd, String tennv, String tenkh, Integer trangThai, Pageable pageable);

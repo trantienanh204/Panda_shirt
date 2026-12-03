@@ -143,7 +143,7 @@ public class CoAoController {
         redirectAttributes.addFlashAttribute("UpdateStatusMessage", "Cập nhật thành công !");
         return "redirect:/panda/coao/hienthi";
     }
-    @GetMapping("/change")
+    @PostMapping("/change")
     public String changeStatus(@RequestParam("id") int id, Model model, RedirectAttributes redirectAttributes) {
         String role = "admin"; // Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);

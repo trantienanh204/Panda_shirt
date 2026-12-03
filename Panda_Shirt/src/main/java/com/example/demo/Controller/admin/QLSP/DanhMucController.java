@@ -62,7 +62,7 @@ public class DanhMucController {
         return "admin/QLSP/UPDATE/UpdateDanhMuc";
     }
 
-    @GetMapping("change")
+    @PostMapping("change")
     public String change(@RequestParam("id") int id, Model model, RedirectAttributes redirectAttributes) {
         String role = "admin";
         model.addAttribute("role", role);

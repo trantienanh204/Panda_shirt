@@ -1,38 +1,27 @@
 package com.example.demo.Controller.quenmatkhau;
 
-
-import com.example.demo.entity.NhanVien;
 import com.example.demo.entity.TaiKhoan;
+import com.example.demo.service.EmailVerification;
 import com.example.demo.service.QuenmatkhauService;
-
-
-    import jakarta.mail.MessagingException;
-    import jakarta.servlet.http.HttpSession;
-import org.mindrot.jbcrypt.BCrypt;
-import org.springframework.beans.factory.annotation.Autowired;
-    import org.springframework.stereotype.Controller;
-    import org.springframework.ui.Model;
-    import org.springframework.web.bind.annotation.*;
-
 import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
-
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import static com.example.demo.service.EmailVerification.PASSWORD_RESET;
 
 @Controller
 @RequestMapping("quenmatkhau")
 public class quenmatkhauController {
+    private final QuenmatkhauService service;
 
-    @Autowired
-    private QuenmatkhauService quenmatkhauService;
+    public quenmatkhauController(QuenmatkhauService service) {
+        this.service = service;
+    }
 
     @GetMapping("/timtaikhoan")
     public String timtaikhoan() {
@@ -40,203 +29,75 @@ public class quenmatkhauController {
     }
 
     @PostMapping("/guimail")
-    public String guimail(@RequestParam("tentaikhoan") String tentaikhoan, HttpSession session, Model model) {
-        String regexEmail = "^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$";
-        if (tentaikhoan == null || tentaikhoan.isEmpty() || !tentaikhoan.matches(regexEmail)) {
-            model.addAttribute("errorMessage", "Tên tài khoản không hợp lệ. Vui lòng nhập địa chỉ email hợp lệ.");
-            return "quenmatkhau/QuenMatKhai";
+    public String guimail(@RequestParam("tentaikhoan") String email, HttpSession session, Model model) {
+        PASSWORD_RESET.clear(session);
+        if (!EmailVerification.validAddress(email)) {
+            model.addAttribute("errorMessage", "Vui lòng nhập địa chỉ email hợp lệ.");
+            return timtaikhoan();
         }
-
-        TaiKhoan nhanVien = quenmatkhauService.timkiemnhanvien(tentaikhoan);
-
-        if (nhanVien != null) {
-            String toEmail = nhanVien.getTenDangNhap();
-            if (quenmatkhauService.sendEmail(toEmail)) {
-                session.setAttribute("email", toEmail);
-                return "quenmatkhau/nhapcapcha";
-            } else {
-                model.addAttribute("errorMessage", "Gửi email thất bại. Vui lòng thử lại.");
-                return "quenmatkhau/QuenMatKhai";
-            }
-        } else {
+        TaiKhoan account = service.timkiemnhanvien(email);
+        if (account == null) {
             model.addAttribute("errorMessage", "Không tìm thấy tài khoản với thông tin đã nhập.");
-            return "quenmatkhau/QuenMatKhai";
+            return timtaikhoan();
         }
+        return sendCode(account.getTenDangNhap(), session, model);
     }
 
-
-    @PostMapping("/xacnhan")
-    public String xacNhanOTP(@RequestParam("OTP") String OTP, HttpSession session, Model model) {
-        //ờmmmmmmmmmmmmmmmmmmmmmmmmmmm
-        String email = (String) session.getAttribute("email");
-
-        String maCaptchaDaGui = quenmatkhauService.getCaptchaForEmail(email);
-
-        if (maCaptchaDaGui != null && maCaptchaDaGui.equals(OTP)) {
-            model.addAttribute("successMessage", "Xác nhận thành công!");
-            return "quenmatkhau/DoiMatKhau";
-        } else {
-            model.addAttribute("errorMessage", "Mã CAPTCHA không chính xác. Vui lòng thử lại.");
-            return "quenmatkhau/nhapcapcha";
+    private String sendCode(String email, HttpSession session, Model model) {
+        String code = EmailVerification.newCode();
+        if (!service.sendEmail(email, code)) {
+            model.addAttribute("errorMessage", "Gửi email thất bại. Vui lòng thử lại.");
+            return timtaikhoan();
         }
-    }
-
-    @PostMapping("/doimatkhau")
-    public String doiMatKhau(@RequestParam("matkhaumoi") String matkhaumoi,
-                             @RequestParam("matkhauXacNhan") String matkhauXacNhan,
-                             HttpSession session, Model model) {
-
-        String email = (String) session.getAttribute("email");
-        TaiKhoan taiKhoan = quenmatkhauService.timkiemnhanvien(email);
-
-        if (taiKhoan != null) {
-            if (matkhaumoi.equals(matkhauXacNhan)) {
-                String hashedPassword = BCrypt.hashpw(matkhauXacNhan, BCrypt.gensalt());
-                taiKhoan.setMatKhau(hashedPassword);
-                quenmatkhauService.themnhanvien(taiKhoan);
-                model.addAttribute("successMessage", "Đổi mật khẩu thành công!");
-                return "Login";
-            } else {
-                model.addAttribute("errorMessage", "Mật khẩu xác nhận không khớp. Vui lòng thử lại.");
-                return "quenmatkhau/DoiMatKhau";
-            }
-        } else {
-            model.addAttribute("errorMessage", "Không tìm thấy tài khoản.");
-            return "quenmatkhau/DoiMatKhau";
-        }
+        PASSWORD_RESET.issued(session, email, code);
+        return "quenmatkhau/nhapcapcha";
     }
 
     @PostMapping("/guiLaiMa")
     public String guiLaiMa(HttpSession session, Model model) {
-        String email = (String) session.getAttribute("email");
-        if (email != null) {
-            boolean sent = quenmatkhauService.sendEmail(email);
-            if (sent) {
-                String otp = quenmatkhauService.getCaptchaForEmail(email);
-                quenmatkhauService.updateCaptchaForEmail(email, otp);
-                model.addAttribute("successMessage", "Mã OTP mới đã được gửi đến email của bạn.");
-            } else {
-                model.addAttribute("errorMessage", "Gửi lại mã OTP thất bại. Vui lòng thử lại.");
-            }
-        } else {
-            model.addAttribute("errorMessage", "Không tìm thấy email để gửi mã.");
+        String email = PASSWORD_RESET.pendingEmail(session);
+        if (email == null) {
+            return timtaikhoan();
         }
-        return "quenmatkhau/nhapcapcha";
+        PASSWORD_RESET.clear(session);
+        return sendCode(email, session, model);
     }
 
-    @ResponseBody
- @PostMapping("/listOTPEmail")
-    public void listOTPEmail(@RequestParam("email")String email){
-            String subject = "nhận mã OTP bạn ơi  ";
-            String OTP ="test thu thoi";
-            String body = "<!DOCTYPE html>\n" +
-                    "<html lang=\"vi\">\n" +
-                    "<head>\n" +
-                    "    <meta charset=\"UTF-8\">\n" +
-                    "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n" +
-                    "    <title>Thông báo mã khuyen mai</title>\n" +
-                    "    <style>\n" +
-                    "        body {\n" +
-                    "            font-family: Arial, sans-serif;\n" +
-                    "            background-color: #f4f4f4;\n" +
-                    "            margin: 0;\n" +
-                    "            padding: 0;\n" +
-                    "        }\n" +
-                    "        .email-container {\n" +
-                    "            background-color: #ffffff;\n" +
-                    "            max-width: 600px;\n" +
-                    "            margin: 0 auto;\n" +
-                    "            padding: 20px;\n" +
-                    "            border-radius: 8px;\n" +
-                    "            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);\n" +
-                    "        }\n" +
-                    "        .header {\n" +
-                    "            text-align: center;\n" +
-                    "            background-color: #FF8C00;\n" +
-                    "            color: white;\n" +
-                    "            padding: 10px;\n" +
-                    "            border-radius: 8px 8px 0 0;\n" +
-                    "        }\n" +
-                    "        .header h1 {\n" +
-                    "            margin: 0;\n" +
-                    "            font-size: 24px;\n" +
-                    "        }\n" +
-                    "        .content {\n" +
-                    "            padding: 20px;\n" +
-                    "            text-align: center;\n" +
-                    "        }\n" +
-                    "        .content h2 {\n" +
-                    "            color: #333;\n" +
-                    "            margin-bottom: 20px;\n" +
-                    "        }\n" +
-                    "        .captcha-code {\n" +
-                    "            display: inline-block;\n" +
-                    "            background-color: #f7f7f7;\n" +
-                    "            font-size: 24px;\n" +
-                    "            letter-spacing: 2px;\n" +
-                    "            color: #007bff;\n" +
-                    "            padding: 10px 20px;\n" +
-                    "            border: 2px dashed #007bff;\n" +
-                    "            border-radius: 8px;\n" +
-                    "            margin-bottom: 20px;\n" +
-                    "        }\n" +
-                    "        .content p {\n" +
-                    "            color: #555;\n" +
-                    "            margin-bottom: 20px;\n" +
-                    "        }\n" +
-                    "        .footer {\n" +
-                    "            text-align: center;\n" +
-                    "            font-size: 12px;\n" +
-                    "            color: #aaa;\n" +
-                    "            margin-top: 20px;\n" +
-                    "        }\n" +
-                    "    </style>\n" +
-                    "</head>\n" +
-                    "<body>\n" +
-                    "\n" +
-                    "<div class=\"email-container\">\n" +
-                    "    <div class=\"header\">\n" +
-                    "        <h1>Xác nhận OTP</h1>\n" +
-                    "    </div>\n" +
-                    "    <div class=\"content\">\n" +
-                    "        <h2>Đây là mã khuyến mãi của bạn</h2>\n" +
-                    "        <div class=\"captcha-code\">\n" +
-                    OTP +
-                    "        </div>\n" +
-                    "nhập bừa thông báo chơi cho vui thôi , nội dun" +
-                    "        <p>Vui lòng nhập mã OTP này để xác nhận.</p>\n" +
-                    "    </div>\n" +
-                    "    <div class=\"footer\">\n" +
-                    "        <p>Nếu bạn không yêu cầu mã này, vui lòng bỏ qua email này.</p>\n" +
-                    "    </div>\n" +
-                    "</div>\n" +
-                    "\n" +
-                    "</body>\n" +
-                    "</html>\n";
-
-            try {
-
-                quenmatkhauService.guimail(email, subject, body);
-            } catch (MessagingException e) {
-                e.printStackTrace();
-            }
+    @PostMapping("/xacnhan")
+    public String xacNhanOTP(@RequestParam("OTP") String code, HttpSession session, Model model) {
+        if (PASSWORD_RESET.verify(session, code)) {
+            return "quenmatkhau/DoiMatKhau";
         }
+        model.addAttribute("errorMessage", "Mã OTP không hợp lệ hoặc đã hết hạn.");
+        return PASSWORD_RESET.pendingEmail(session) == null ? timtaikhoan() : "quenmatkhau/nhapcapcha";
+    }
 
-
-
-
-
-
-    //quenmatkhauService.macapchaList.add(Integer.parseInt(captchaCode));
-
-//    @PostMapping("/listOTPEmail")
-//    public String listOTPEmail(@RequestParam("email") String email) {
-//        return quenmatkhauService.getCaptchaForEmail(email);
-//
-//    }
-
-
-    //quenmatkhauService.macapchaList.add(Integer.parseInt(captchaCode));
+    @PostMapping("/doimatkhau")
+    public String doiMatKhau(@RequestParam("matkhaumoi") String password,
+                             @RequestParam("matkhauXacNhan") String confirmation,
+                             HttpSession session, Model model, RedirectAttributes redirect) {
+        String email = PASSWORD_RESET.verifiedEmail(session);
+        if (email == null) {
+            model.addAttribute("errorMessage", "Vui lòng xác nhận email bằng mã OTP.");
+            return timtaikhoan();
+        }
+        if (!QuenmatkhauService.validNewPassword(password)) {
+            model.addAttribute("errorMessage", "Mật khẩu mới không được để trống hoặc dài quá 72 byte UTF-8.");
+            return "quenmatkhau/DoiMatKhau";
+        }
+        if (!password.equals(confirmation)) {
+            model.addAttribute("errorMessage", "Vui lòng nhập mật khẩu mới và xác nhận trùng khớp.");
+            return "quenmatkhau/DoiMatKhau";
+        }
+        TaiKhoan account = service.timkiemnhanvien(email);
+        if (account == null || !PASSWORD_RESET.consume(session, email)) {
+            model.addAttribute("errorMessage", "Vui lòng xác nhận lại email.");
+            return timtaikhoan();
+        }
+        service.updatePassword(account, password);
+        redirect.addFlashAttribute("message", "Đổi mật khẩu thành công!");
+        return "redirect:/panda/login";
+    }
 }
 
 

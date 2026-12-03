@@ -17,12 +17,14 @@ import org.springframework.stereotype.Service;
 public class EmailService {
     @Autowired
     JavaMailSender mailSender;
+    @org.springframework.beans.factory.annotation.Value("${spring.mail.username}")
+    private String sender;
     @Autowired
     VoucherRepository voucherRepository;
     public void guimail(String toEmail, String subject, String body) throws MessagingException {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");
-        helper.setFrom("conbotthoiok@gmail.com");
+        helper.setFrom(sender);
         helper.setTo(toEmail);
         helper.setSubject(subject);
         helper.setText(body, true);

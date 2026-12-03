@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DonHangRepository extends JpaRepository<DonHang, Integer> {
@@ -24,6 +25,12 @@ public interface DonHangRepository extends JpaRepository<DonHang, Integer> {
             , LocalDate Date, String trangThai, Pageable pageable);
 
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from DonHang d where d.id = ?1")
+    java.util.Optional<DonHang> lockOrder(int id);
+
     List<DonHang> findByKhachHangId(int khachHangId);
+
+    Optional<DonHang> findByIdAndKhachHang_TaiKhoan_TenDangNhap(int id, String tenDangNhap);
 
 }

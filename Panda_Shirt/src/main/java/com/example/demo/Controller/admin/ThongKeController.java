@@ -3,7 +3,6 @@ package com.example.demo.Controller.admin;
 import com.example.demo.services.ExportExcelService;
 import com.example.demo.services.ThongKeService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -13,10 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -38,7 +34,6 @@ public class ThongKeController {
     public String thongke(Model model) {
         String role = "admin";
         // Tính doanh thu theo tháng cho năm hiện tại
-        int currentYear = LocalDate.now().getYear();
         Map<Integer, BigDecimal> monthlyRevenue = thongKeService.calculateMonthlyRevenue();
         System.out.println("Doanh thu:" + monthlyRevenue);
         // Tổng doanh thu
@@ -134,23 +129,15 @@ public class ThongKeController {
         try {
             BigDecimal totalRevenue = thongKeService.calculateTotalRevenue();
             Map<Integer, BigDecimal> monthlyRevenue = thongKeService.calculateMonthlyRevenue();
+            LocalDate today = LocalDate.now();
             Map<LocalDate, BigDecimal> dailyRevenue = thongKeService.thongKeDoanhThuTheoNgay(
-                    LocalDate.now().minusDays(30), LocalDate.now());
+                    today.minusDays(29), today);
 
-            // Tạo tệp Excel
-            String filePath = "D://HocTap/thongke.xlsx";
-            exportExcelService.exportDataToExcel(totalRevenue, monthlyRevenue, dailyRevenue, filePath);
-
-            // Đọc tệp từ hệ thống tệp và tạo đối tượng Resource
-            File file = new File(filePath);
-            InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
-
-            // Trả về ResponseEntity với tệp Excel cho người dùng tải về
+            byte[] workbook = exportExcelService.exportDataToExcel(totalRevenue, monthlyRevenue, dailyRevenue);
             return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + file.getName())
-                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                    .contentLength(file.length())
-                    .body(resource);
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=thongke.xlsx")
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(workbook);
         } catch (IOException e) {
             e.printStackTrace();
             // Trả về thông báo lỗi nếu gặp sự cố khi xuất tệp

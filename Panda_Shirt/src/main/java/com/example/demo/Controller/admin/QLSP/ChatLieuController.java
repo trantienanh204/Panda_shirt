@@ -130,7 +130,7 @@ public class ChatLieuController {
         return "redirect:/panda/chatlieu/hienthi";
     }
     // thay đổi trạng thái
-    @GetMapping("/change")
+    @PostMapping("/change")
     public String changeStatus(@RequestParam("id") int id, Model model, RedirectAttributes redirectAttributes) {
         String role = "admin"; // Hoặc lấy giá trị role từ session hoặc service
         model.addAttribute("role", role);

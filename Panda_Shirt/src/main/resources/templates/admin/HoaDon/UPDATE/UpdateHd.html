@@ -30,7 +30,7 @@
                 <th:block th:each="nv : ${listnhanvien}">
                     <option th:value="${nv.id}"
                             th:text="${nv.tennhanvien}"
-                            th:selected="${hoadon.nhanVien.id == nv.id}"></option>
+                            th:selected="${hoadon.nhanVien?.id == nv.id}"></option>
                 </th:block>
             </select><br>
             <label class="form-lable">Khách hàng</label>
@@ -38,7 +38,7 @@
                 <th:block th:each="kh : ${listkhachhang}">
                     <option th:value="${kh.id}"
                             th:text="${kh.tenkhachhang}"
-                            th:selected="${hoadon.khachHang.id == kh.id}"></option>
+                            th:selected="${hoadon.khachHang?.id == kh.id}"></option>
                 </th:block>
             </select>
             <br>

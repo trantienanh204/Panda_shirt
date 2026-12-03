@@ -2,52 +2,34 @@ package com.example.demo.service;
 
 import com.example.demo.entity.TaiKhoan;
 import com.example.demo.respository.TaiKhoanRepo;
-import com.example.demo.respository.nhanvienRepository;
-import com.example.demo.entity.NhanVien;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.mindrot.jbcrypt.BCrypt;
+import java.nio.charset.StandardCharsets;
 
-
-import java.util.*;
+import java.security.SecureRandom;
+import java.util.Locale;
 
 @Service
 public class QuenmatkhauService {
-@Autowired
-    nhanvienRepository nhanvienRepository;
+    private static final SecureRandom RANDOM = new SecureRandom();
     @Autowired
     TaiKhoanRepo taiKhoanRepo;
 
-     JavaMailSender mailSender;
+    private final JavaMailSender mailSender;
 
     public QuenmatkhauService(JavaMailSender javaMailSender) {
         this.mailSender = javaMailSender;
     }
-    public String getCaptchaForEmail(String email) {
-        return macapchaList.get(email);
-    }
 
-    private final Map<String,String> macapchaList = new HashMap<>();
-    private final Map<String, Long> timeStampMap = new HashMap<>();
-    @Scheduled(fixedRate = 60000)
-    public void removeOTP() {
-        long currentTime = System.currentTimeMillis();
-        macapchaList.entrySet().removeIf(entry -> {
-            String email = entry.getKey();
-            return currentTime - timeStampMap.get(email) > 30000;
-
-        });
-    }
-
-    public void guimail(String toEmail, String subject, String body) throws MessagingException {
+    private void guimail(String toEmail, String subject, String body) throws MessagingException {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");
-        helper.setFrom("conbotthoiok@gmail.com");
         helper.setTo(toEmail);
         helper.setSubject(subject);
         helper.setText(body, true);
@@ -56,24 +38,7 @@ public class QuenmatkhauService {
     }
 
     public String random() {
-        String randomString;
-        int length = 6;
-        Random rd = new Random();
-        String characters = "0123456789";
-        StringBuilder sb = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            int index = rd.nextInt(characters.length());
-            char randomChar = characters.charAt(index);
-            sb.append(randomChar);
-
-        }
-        randomString = sb.toString();
-
-        return randomString;
-    }
-
-    public Boolean timkiemcapcha(String taikhoan, String capchaCheck) {
-        return macapchaList.containsKey(taikhoan) && macapchaList.get(taikhoan).equals(capchaCheck);
+        return String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
     }
 
     public TaiKhoan timkiemnhanvien(String taikhoan) {
@@ -82,10 +47,8 @@ public class QuenmatkhauService {
     }
 
 
-    public boolean sendEmail( String toEmail) {
-        boolean checkemil = false;
-        String subject = "nhận mã OTP bạn ơi  ";
-        String OTP =this.random();
+    public boolean sendEmail(String toEmail, String otp) {
+        String subject = "Mã xác nhận đặt lại mật khẩu Panda Shirt";
         String body = "<!DOCTYPE html>\n" +
                 "<html lang=\"vi\">\n" +
                 "<head>\n" +
@@ -158,7 +121,7 @@ public class QuenmatkhauService {
                 "    <div class=\"content\">\n" +
                 "        <h2>Đây là mã OTP của bạn</h2>\n" +
                 "        <div class=\"captcha-code\">\n" +
-                OTP +
+                otp +
                 "        </div>\n" +
                 "        <p>Vui lòng nhập mã OTP này để xác nhận.</p>\n" +
                 "    </div>\n" +
@@ -171,25 +134,27 @@ public class QuenmatkhauService {
                 "</html>\n";
 
         try {
-            macapchaList.put(toEmail,OTP);
-            timeStampMap.put(toEmail, System.currentTimeMillis());
-            this.guimail(toEmail, subject, body);
-     checkemil = true ;
-     return checkemil;
-            // return "Email đã gửi thành cmn công " + toEmail;
-        } catch (MessagingException e) {
-            e.printStackTrace();
-            return checkemil;
-          //  return "email gửi thất bại rồi bro: " + e.getMessage();
+            guimail(toEmail, subject, body);
+            return true;
+        } catch (MessagingException | MailException e) {
+            return false;
         }
     }
-    public void themnhanvien(TaiKhoan taiKhoan){
-        taiKhoanRepo.save(taiKhoan);
-    }
-    public void updateCaptchaForEmail(String email, String OTP) {
-        macapchaList.put(email, OTP);
-        timeStampMap.put(email, System.currentTimeMillis());
+
+    public static boolean validNewPassword(String password) {
+        return password != null && !password.isBlank() && password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
+    public void updatePassword(TaiKhoan account, String newPassword) {
+        String hashed = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+        account.setMatKhau(hashed);
+        if (account.getNhanVien() != null) {
+            account.getNhanVien().setMatkhau(hashed);
+        }
+        if (account.getKhachHang() != null) {
+            account.getKhachHang().setMatkhau(hashed);
+        }
+        taiKhoanRepo.save(account);
+    }
 }
 

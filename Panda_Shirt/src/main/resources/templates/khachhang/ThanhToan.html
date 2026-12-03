@@ -58,8 +58,9 @@
                         <i class="fas fa-user" style="font-size: 25px"></i></a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/panda/logout}">
-                        <i class="fas fa-sign-in-alt" style="font-size: 25px"></i></a>
+                    <form th:action="@{/panda/logout}" method="post">
+                        <button type="submit" class="nav-link border-0 bg-transparent" aria-label="Đăng xuất"><i class="fas fa-sign-in-alt" style="font-size: 25px"></i></button>
+                    </form>
                 </li>
             </ul>
         </div>
@@ -134,13 +135,13 @@
                     <h5><i class="fas fa-credit-card"></i> Hình thức thanh toán</h5>
                     <div class="d-flex align-items-center">
                         <label>
-                            <input type="radio" name="paymentMethod" value="COD" checked>
+                            <input type="radio" form="paymentForm" name="paymentMethod" value="COD" checked>
                             <i class="fas fa-money-bill-wave"></i> Thanh toán khi nhận hàng (COD)
                         </label>
                     </div>
                     <div class="d-flex align-items-center">
                         <label>
-                            <input type="radio" name="paymentMethod" value="BankTransfer" id="bankTransfer">
+                            <input type="radio" form="paymentForm" name="paymentMethod" value="BankTransfer" id="bankTransfer">
                             <i class="fas fa-university"></i> Chuyển khoản ngân hàng
                         </label>
                     </div>
@@ -152,7 +153,7 @@
                 <div class="summary-section border p-3 mb-4">
                     <div class="d-flex justify-content-between align-items-center">
                         <p><i class="fas fa-shopping-cart"></i> Tổng tiền hàng:</p>
-                        <p id="totalAmountText">₫140.000</p>
+                        <p id="totalAmountText" th:data-total="${totalAmount}" th:text="${#numbers.formatDecimal(totalAmount, 1, 'POINT',0, 'COMMA')} + '₫'"></p>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
                         <p><i class="fas fa-tag"></i> Voucher giảm giá:</p>
@@ -160,14 +161,12 @@
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
                         <h5 class="total-price mb-0">Tổng thanh toán:</h5>
-                        <h5 class="total-price mb-0" id="finalTotal">0</h5>
+                        <h5 class="total-price mb-0" id="finalTotal" th:text="${#numbers.formatDecimal(totalAmount, 1, 'POINT',0, 'COMMA')} + '₫'"></h5>
                     </div>
 
-                    <form id="paymentForm" action="/api/submitOrder" method="post">
-                        <input type="hidden" name="totalAmount" id="totalAmountInput">
-                        <input type="hidden" name="orderInfo" id="orderInfoInput" value="mo ta don hang">
-                        <input type="hidden" name="paymentMethod" id="paymentMethodInput">
-                        <input type="hidden" name="note" id="noteInput" value="Ghi chú">
+                    <form id="paymentForm" th:action="@{/api/submitOrder}" method="post">
+                        <input type="hidden" th:each="id : ${selectedItems}" name="selectedItems" th:value="${id}">
+                        <input type="hidden" name="voucherCode" id="voucherCode">
                         <button type="submit" class="btn btn-primary w-100 mt-3"><i class="fas fa-check"></i> Đặt hàng</button>
                     </form>
 
@@ -246,7 +245,7 @@
                     </thead>
                     <tbody>
                     <tr th:each="vc,i: ${listvc}">
-                        <td><img th:src="@{/image/panda_logo.png}" class="img-fluid" style="max-width: 100px; height: auto;"></td>
+                        <td><img th:src="@{/Image/panda_logo.png}" class="img-fluid" style="max-width: 100px; height: auto;"></td>
                         <td th:text="${vc.ma}"></td>
                         <td th:text="${vc.ten}"></td>
                         <td th:text="${vc.formattedMucGiam}"></td>
@@ -254,7 +253,7 @@
                         <td th:text="${#numbers.formatDecimal(vc.dieuKien, 1, 'POINT',0, 'COMMA')}"></td>
                         <td th:text="${vc.loai == true ? '%':'VND'}"></td>
                         <td>
-                            <a class="voucher-select" href="#" th:data-discount-type="${vc.loai == true ? '%' : 'VND'}" th:data-discount-value="${vc.mucGiam}" th:data-voucher-condition="${vc.dieuKien}">
+                            <a class="voucher-select" href="#" th:data-code="${vc.ma}" th:data-discount-type="${vc.loai == true ? '%' : 'VND'}" th:data-discount-value="${vc.mucGiam}" th:data-voucher-condition="${vc.dieuKien}">
                                 <i class="fa-solid fa-circle-check"></i>
                             </a>
                         </td>
@@ -294,177 +293,19 @@
 
 <!-- Script cập nhật tổng tiền và áp dụng mã voucher -->
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const bankTransferRadio = document.getElementById('bankTransfer');
-        const codRadio = document.querySelector('input[name="paymentMethod"][value="COD"]');
-        const paymentForm = document.getElementById('paymentForm');
-        const totalAmountInput = document.getElementById('totalAmountInput');
-        const finalTotalElement = document.getElementById('finalTotal');
-        const totalProductPriceElement = document.getElementById('totalAmountText');
-        const paymentMethodInput = document.getElementById('paymentMethodInput');
-        const discountAmountElement = document.querySelector('.discount-amount');
-        const voucherSelectElements = document.querySelectorAll('.voucher-select');
-
-        const khachHangName = document.querySelector('[data-khachhang-name]');
-        const khachHangPhone = document.querySelector('[data-khachhang-phone]');
-        const khachHangAddress = document.querySelector('[data-khachhang-address]');
-
-        let selectedVoucherCode = null;
-        let selectedVoucherCondition = null; // Điều kiện của voucher được chọn
-
-        function updateTotalAmount() {
-            let totalProductAmount = 0;
-
-            const productPriceElements = document.querySelectorAll('.product-price');
-            productPriceElements.forEach(function(element) {
-                const priceText = element.textContent.replace(/[^\d]/g, '');
-                const price = parseFloat(priceText);
-
-                if (isNaN(price)) {
-                    console.error("Invalid product price: ", priceText);
-                } else {
-                    totalProductAmount += price;
-                }
-
-                console.log("Product price:", price);
-            });
-
-            totalProductPriceElement.textContent = '₫' + totalProductAmount.toLocaleString('vi-VN');
-
-            let discountAmount = 0;
-            selectedVoucherCode = null; // Reset selectedVoucherCode before checking
-            selectedVoucherCondition = null; // Reset selectedVoucherCondition before checking
-
-            voucherSelectElements.forEach(function(selectElement) {
-                if (selectElement.classList.contains('selected')) {
-                    const discountType = selectElement.getAttribute('data-discount-type');
-                    const discountValue = parseFloat(selectElement.getAttribute('data-discount-value'));
-                    const voucherCondition = parseFloat(selectElement.getAttribute('data-voucher-condition'));
-
-                    const voucherCodeElement = selectElement.closest('tr').querySelector('td:nth-child(2)');
-                    if (voucherCodeElement) {
-                        selectedVoucherCode = voucherCodeElement.textContent;
-                        selectedVoucherCondition = voucherCondition;
-                        console.log("Selected voucher code:", selectedVoucherCode); // Log voucher code for debugging
-                        console.log("Voucher condition:", selectedVoucherCondition); // Log voucher condition for debugging
-                        // Lưu mã giảm giá vào session
-                        saveVoucherCodeToSession(selectedVoucherCode);
-                    } else {
-                        console.error("Cannot read properties of null: voucherCodeElement is null");
-                        return;
-                    }
-
-                    if (isNaN(discountValue)) {
-                        console.error("Invalid discount value: ", selectElement.getAttribute('data-discount-value'));
-                    } else {
-                        if (discountType === '%') {
-                            discountAmount += (totalProductAmount * discountValue / 100);
-                        }
-                        else  {
-                            discountAmount += discountValue;
-                        }
-                    }
-                }
-            });
-
-            discountAmountElement.textContent = '₫' + discountAmount.toLocaleString('vi-VN');
-
-            let finalTotal = totalProductAmount - discountAmount;
-
-            // Ensure finalTotal is never negative
-            finalTotal = Math.max(0, finalTotal);
-            finalTotalElement.textContent = '₫' + finalTotal.toLocaleString('vi-VN');
-
-            console.log("Total product amount:", totalProductAmount);
-            console.log("Discount amount:", discountAmount);
-            console.log("Final total amount:", finalTotal);
-
-            // Đặt tổng số tiền sản phẩm chưa qua giảm giá vào input hidden
-            totalAmountInput.value = totalProductAmount;
-        }
-
-        function validateCustomerInfo() {
-            if (!khachHangName || !khachHangName.textContent.trim() ||
-                !khachHangPhone || !khachHangPhone.textContent.trim() ||
-                !khachHangAddress || !khachHangAddress.textContent.trim()) {
-                alert("Vui lòng cập nhật thông tin khách hàng (Tên, Số điện thoại, Địa chỉ) trước khi thanh toán.");
-                return false;
-            }
-            return true;
-        }
-
-        updateTotalAmount();
-
-        voucherSelectElements.forEach(function(selectElement) {
-            selectElement.addEventListener('click', function() {
-                const totalProductAmount = parseFloat(totalProductPriceElement.textContent.replace(/[^\d]/g, ''));
-                const voucherCondition = parseFloat(selectElement.getAttribute('data-voucher-condition'));
-
-                if (voucherCondition && totalProductAmount < voucherCondition) {
-                    alert("Số tiền tổng của sản phẩm phải >= " + voucherCondition + " để áp dụng voucher này.");
-                    return; // Dừng lại nếu không đáp ứng điều kiện của voucher
-                }
-
-                voucherSelectElements.forEach(function(el) {
-                    el.classList.remove('selected');
-                });
-                selectElement.classList.add('selected');
-                updateTotalAmount();
-            });
-        });
-
-        paymentForm.addEventListener('submit', function(event) {
-            event.preventDefault();
-
-            if (!validateCustomerInfo()) {
-                return; // Dừng lại nếu thông tin khách hàng không đầy đủ
-            }
-
-            updateTotalAmount();
-
-            const finalTotalText = finalTotalElement.textContent.replace(/[^\d]/g, '');
-            const finalTotalAmount = parseFloat(finalTotalText);
-
-            if (selectedVoucherCondition && totalAmountInput.value < selectedVoucherCondition) {
-                alert("Số tiền tổng của sản phẩm phải >= " + selectedVoucherCondition + " để áp dụng voucher này.");
-                return; // Dừng lại nếu không đáp ứng điều kiện của voucher
-            }
-
-            // Không cần thiết đặt lại totalAmountInput ở đây, đã được đặt trong updateTotalAmount
-            // totalAmountInput.value = isNaN(finalTotalAmount) ? 0 : finalTotalAmount;
-
-            if (bankTransferRadio && bankTransferRadio.checked) {
-                paymentMethodInput.value = 'BankTransfer';
-            } else if (codRadio && codRadio.checked) {
-                paymentMethodInput.value = 'COD';
-            }
-
-            console.log("Final total amount to be submitted:", finalTotalAmount);
-            console.log("Payment method to be submitted:", paymentMethodInput.value);
-
-            paymentForm.submit();
-        });
-
-        function saveVoucherCodeToSession(voucherCode) {
-            fetch('/api/save-voucher-code', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ voucherCode: voucherCode }),
-                credentials: 'same-origin'
-            }).then(response => {
-                if (response.ok) {
-                    console.log("Voucher code saved to session: " + voucherCode);
-                } else {
-                    console.error("Failed to save voucher code to session");
-                }
-            }).catch(error => {
-                console.error("Error saving voucher code to session:", error);
-            });
-        }
-    });
-
+    const subtotal = Number(document.getElementById('totalAmountText').dataset.total);
+    const choices = document.querySelectorAll('.voucher-select');
+    choices.forEach(choice => choice.addEventListener('click', event => {
+        event.preventDefault();
+        choices.forEach(item => item.classList.remove('selected'));
+        choice.classList.add('selected');
+        document.getElementById('voucherCode').value = choice.dataset.code;
+        const value = Number(choice.dataset.discountValue);
+        const discount = choice.dataset.discountType === '%' ? subtotal * value / 100 : value;
+        const payable = Math.round(Math.max(0, subtotal - discount));
+        document.querySelector('.discount-amount').textContent = (subtotal - payable).toLocaleString('vi-VN') + '₫';
+        document.getElementById('finalTotal').textContent = payable.toLocaleString('vi-VN') + '₫';
+    }));
 </script>
 
 

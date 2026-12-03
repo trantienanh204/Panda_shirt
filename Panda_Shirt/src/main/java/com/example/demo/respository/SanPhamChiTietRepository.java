@@ -4,6 +4,7 @@ import com.example.demo.entity.KichThuoc;
 import com.example.demo.entity.MauSac;
 import com.example.demo.entity.SanPhamChiTiet;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import org.springframework.data.repository.query.Param;
@@ -12,6 +13,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 @Repository
 public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, Integer> {
+    @Modifying
+    @Query("update SanPhamChiTiet sp set sp.soluongsanpham = sp.soluongsanpham + :delta " +
+            "where sp.id = :id and sp.soluongsanpham + :delta >= 0")
+    int adjustStock(@Param("id") int id, @Param("delta") int delta);
+
     @Query("SELECT c FROM SanPhamChiTiet c WHERE c.sanPham.id = :sanPhamId")
     List<SanPhamChiTiet> findBySanPhamId(@Param("sanPhamId") Integer sanPhamId);
 

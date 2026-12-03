@@ -516,6 +516,7 @@
                 $.ajax({
                     url: '/panda/addTCSP',
                     method: 'POST',
+                    headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                     contentType: 'application/json',
                     data: JSON.stringify(productData),
                     success: function(response) {
@@ -627,6 +628,7 @@
                     $.ajax({
                         url: apiUrl,
                         method: 'POST',
+                        headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                         contentType: 'application/json',
                         data: JSON.stringify({ name: selectedData.text }),
                         success: function() {
@@ -760,6 +762,7 @@
             $.ajax({
                 url: `/panda/${productId}/update-image`, // Đường dẫn API backend của bạn
                 type: 'PUT',
+                headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                 data: formData,
                 processData: false, // Không tự động chuyển dữ liệu thành chuỗi
                 contentType: false, // Để tự động đặt Content-Type cho multipart/form-data

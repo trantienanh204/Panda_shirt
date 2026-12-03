@@ -1,13 +1,7 @@
 package com.example.demo.Controller.nhanvien;
 
-import com.example.demo.DTO.KhachHangDTO;
-import com.example.demo.DTO.NhanVienDTO;
-import com.example.demo.DTO.TaiKhoanDTO;
 import com.example.demo.entity.*;
-import com.example.demo.respository.HoaDonCTRepository;
-import com.example.demo.respository.NhanVienRespository;
-import com.example.demo.respository.SanPhamChiTietRepository;
-import com.example.demo.respository.VoucherRepository;
+import com.example.demo.respository.TaiKhoanRepo;
 import com.example.demo.respository.nhanVien.DonHangRepository;
 import com.example.demo.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,18 +20,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/panda/nhanvien/duyetdon")
 public class DuyetDonController {
     @Autowired
-    NhanVienRespository nhanVienRespository;
-    @Autowired
     DonHangRepository donHangRepository;
-    @Autowired
-    HoaDonCTRepository hoaDonCTRepository;
     @Autowired
     DonHangService donHangService;
     @Autowired
@@ -45,15 +34,8 @@ public class DuyetDonController {
     @Autowired
     SanPhamService sanPhamService;
     @Autowired
-    HoaDonService hoaDonService;
-    @Autowired
-    VoucherService voucherService;
-    @Autowired
-    private TaiKhoanService taiKhoanService;
-    @Autowired
-    private VoucherRepository voucherRepository;
-    @Autowired
-    private SanPhamChiTietRepository sanPhamChiTietRepository;
+    private TaiKhoanRepo accounts;
+    private static final String ORDER_LIST = "redirect:/panda/nhanvien/duyetdon/hienthi";
 
     @GetMapping("/hienthi")
     public String hienthi(@RequestParam(value = "page", defaultValue = "0") int page,
@@ -246,133 +228,53 @@ public class DuyetDonController {
         return "/nhanvien/Update/DuyetDonUpdate3";
     }
 
-    @PreAuthorize("isAuthenticated()")
-    @GetMapping("/dongy/{id}")
-    public String dongy(@PathVariable("id") Integer id, @AuthenticationPrincipal UserDetails userDetails, RedirectAttributes redirectAttributes) {
-        DonHang donHang = donHangRepository.getReferenceById(id);
-        HoaDon hoaDon = hoaDonService.findById(donHang.getHoaDon().getId());
-
-        String username = userDetails.getUsername();
-        TaiKhoanDTO taiKhoanDto = taiKhoanService.findByTenDangNhap(username);
-        if (taiKhoanDto == null || taiKhoanDto.getNhanVienDTO() == null) {
-            return "redirect:/panda/login";
-        }
-
-        NhanVien nhanVien = mapToNhanvien(taiKhoanDto.getNhanVienDTO());
-        donHang.setNhanVien(nhanVien);
-        hoaDon.setNhanVien(nhanVien);
-
-        // Cập nhật số lượng sản phẩm trong kho
-        List<HoaDonCT> chiTietList = hoaDon.getChiTietHoaDons();
-        for (HoaDonCT chiTiet : chiTietList) {
-            SanPhamChiTiet sanPhamChiTiet = chiTiet.getSanPhamChiTiet();
-            int soLuongConLai = sanPhamChiTiet.getSoluongsanpham() - chiTiet.getSoluong();
-            if (soLuongConLai < 0) {
-                // Hiển thị thông báo lỗi cho người dùng
-                redirectAttributes.addFlashAttribute("errorMessage", "Số lượng sản phẩm không đủ cho " + sanPhamChiTiet.getSanPham().getTensp());
-                return "redirect:/panda/nhanvien/duyetdon/hienthi";
-            }
-            sanPhamChiTiet.setSoluongsanpham(soLuongConLai);
-            sanPhamChiTietRepository.save(sanPhamChiTiet);
-        }
-        donHang.setTrangThai("Đã duyệt");
-        donHangRepository.save(donHang);
-        hoaDonService.save(hoaDon);
-        return "redirect:/panda/nhanvien/duyetdon/hienthi";
-    }
-
-
-    private NhanVien mapToNhanvien(NhanVienDTO dto) {
-        NhanVien nhanVien = new NhanVien();
-        nhanVien.setId(dto.getId());
-        nhanVien.setManhanvien(dto.getManhanvien());
-        nhanVien.setTennhanvien(dto.getTennhanvien());
-        return nhanVien;
-    }
-
-    @GetMapping("/xacnhan/{id}")
-    public String xacnhan(@PathVariable("id") Integer id) {
-        DonHang donHang = donHangRepository.getReferenceById(id);
-        donHang.setTrangThai("Đang giao");
-
-        donHangRepository.save(donHang);
-        return "redirect:/panda/nhanvien/duyetdon/hienthi";
+    private NhanVien staff(UserDetails principal) {
+        TaiKhoan account = accounts.findByTenDangNhap(principal.getUsername());
+        return account == null ? null : account.getNhanVien();
     }
 
     @PreAuthorize("isAuthenticated()")
-    @GetMapping("/dagiao/{id}")
-    public String dagiao(@PathVariable("id") Integer id, @AuthenticationPrincipal UserDetails userDetails) {
-        DonHang donHang = donHangRepository.getReferenceById(id);
-        HoaDon hoaDon = hoaDonService.findById(donHang.getHoaDon().getId());
-        String username = userDetails.getUsername();
-        TaiKhoanDTO taiKhoanDto = taiKhoanService.findByTenDangNhap(username);
-        if (taiKhoanDto == null || taiKhoanDto.getNhanVienDTO() == null) {
+    @PostMapping("/dongy/{id}")
+    public String dongy(@PathVariable int id, @AuthenticationPrincipal UserDetails principal) {
+        NhanVien staff = staff(principal);
+        if (staff == null) {
             return "redirect:/panda/login";
         }
-        NhanVien nhanVien = mapToNhanvien(taiKhoanDto.getNhanVienDTO());
-        donHang.setTrangThai("Hoàn thành");
-//        donHang.setTrangthaioffline(false);
-//      donHang.setNhanVien(nhanVien);
-//      hoaDon.setNhanVien(nhanVien);
-        donHangRepository.save(donHang);
-//      hoaDonService.save(hoaDon);
+        donHangService.approve(id, staff);
+        return ORDER_LIST;
+    }
 
-        return "redirect:/panda/nhanvien/duyetdon/hienthi";
+    @PostMapping("/xacnhan/{id}")
+    public String xacnhan(@PathVariable int id) {
+        donHangService.ship(id);
+        return ORDER_LIST;
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/dagiao/{id}")
+    public String dagiao(@PathVariable int id, @AuthenticationPrincipal UserDetails principal) {
+        if (staff(principal) == null) {
+            return "redirect:/panda/login";
+        }
+        donHangService.complete(id);
+        return ORDER_LIST;
     }
 
     @PostMapping("/tuchoi")
-    public String tuchoi(@RequestParam("lydohuy") String lydohuy,
-                         @RequestParam("id") Integer id,
-                         RedirectAttributes redirectAttributes,
-                         @AuthenticationPrincipal UserDetails userDetails) {
-        // Lấy thông tin đơn hàng
-        DonHang donHang = donHangRepository.getReferenceById(id);
-
-        // Lấy danh sách chi tiết hóa đơn
-        List<HoaDonCT> hoaDonCTList = hdctService.findID(donHang.getHoaDon().getId());
-
-        String username = userDetails.getUsername();
-        TaiKhoanDTO taiKhoanDto = taiKhoanService.findByTenDangNhap(username);
-        if (taiKhoanDto == null || taiKhoanDto.getNhanVienDTO() == null) {
+    public String tuchoi(@RequestParam String lydohuy, @RequestParam int id,
+                         @AuthenticationPrincipal UserDetails principal) {
+        NhanVien staff = staff(principal);
+        if (staff == null) {
             return "redirect:/panda/login";
         }
-        NhanVien nhanVien = mapToNhanvien(taiKhoanDto.getNhanVienDTO());
-        // Lặp qua danh sách hóa đơn chi tiết để cập nhật số lượng sản phẩm trong kho
-        for (HoaDonCT hoaDonCT : hoaDonCTList) {
-            // Lấy sản phẩm chi tiết từ mỗi hóa đơn chi tiết
-            SanPhamChiTiet sanPhamChiTiet = sanPhamService.Listtimkiemspct(hoaDonCT.getSanPhamChiTiet().getId());
-            if (sanPhamChiTiet != null) {
-                // Cập nhật số lượng trong kho
-                int soLuongKho = sanPhamChiTiet.getSoluongsanpham();
-                int soLuongDat = hoaDonCT.getSoluong();
-                sanPhamChiTiet.setSoluongsanpham(soLuongKho + soLuongDat);
+        donHangService.reject(id, staff, lydohuy);
+        return ORDER_LIST;
+    }
 
-                // Lưu lại thông tin cập nhật vào database
-                sanPhamService.saveSanPhamChiTiet(sanPhamChiTiet);
-            }
-        }
-        if (donHang.getHoaDon().getVoucher() != null) {
-            Optional<Voucher> voucher = voucherRepository.findById(donHang.getHoaDon().getVoucher().getId());
-            if (voucher.isPresent()) {
-                try {
-                    int currentQuantity = Integer.parseInt(voucher.get().getSoLuong().trim());
-                    int updatedQuantity = currentQuantity + 1;
-                    voucher.get().setSoLuong(String.valueOf(updatedQuantity));
-                    voucherRepository.save(voucher.get());
-                } catch (NumberFormatException e) {
-                    System.out.println("Lỗi éo gì đó ở voucher: " + e.getMessage());
-                }
-            }
-        }
-
-
-        donHang.getHoaDon().setNhanVien(nhanVien);
-        donHang.getHoaDon().setTrangthai(0);
-        donHang.setLydohuy(lydohuy);
-        donHang.setTrangThai("Đã hủy");
-        donHangRepository.save(donHang);
-
-        return "redirect:/panda/nhanvien/duyetdon/hienthi";
+    @ExceptionHandler(IllegalStateException.class)
+    public String orderError(IllegalStateException ex, RedirectAttributes attributes) {
+        attributes.addFlashAttribute("errorMessage", ex.getMessage());
+        return ORDER_LIST;
     }
 
     @GetMapping("/detail/{id}")

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <meta name="_csrf" th:content="${_csrf.token}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nhập Địa Chỉ Nhận Hàng</title>
@@ -204,6 +205,7 @@
             fetch('/diachi/api/save-address', {
                 method: 'POST',
                 headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(dataToSend)
@@ -213,7 +215,7 @@
                     if (data.message === "Địa chỉ đã được lưu thành công") {
                         Swal.fire('Thành công!', 'Địa chỉ đã được lưu thành công', 'success')
                             .then(() => {
-                                window.location.href = 'http://localhost:8080/panda/giohang/thanhtoan';
+                                window.location.href = '/panda/giohang/thanhtoan';
                             });
                     } else {
                         Swal.fire('Lỗi!', 'Có lỗi xảy ra khi lưu địa chỉ', 'error');

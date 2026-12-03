@@ -2,8 +2,7 @@
 
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta name="_csrf" content="${_csrf.token}">
-    <meta name="_csrf_header" content="${_csrf.headerName}">
+    <meta name="_csrf" th:content="${_csrf.token}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panda-Shirt</title>
@@ -59,8 +58,9 @@
                         <i class="fas fa-user" style="font-size: 25px"></i></a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/panda/logout}">
-                        <i class="fas fa-sign-in-alt" style="font-size: 25px"></i></a>
+                    <form th:action="@{/panda/logout}" method="post">
+                        <button type="submit" class="nav-link border-0 bg-transparent" aria-label="Đăng xuất"><i class="fas fa-sign-in-alt" style="font-size: 25px"></i></button>
+                    </form>
                 </li>
             </ul>
         </div>
@@ -84,7 +84,8 @@
     <!--    <button id="selectAllBtn" class="btn btn-primary" onclick="toggleSelectAll()">Chọn tất cả</button>-->
     <div th:if="${!#lists.isEmpty(cartItems)}">
         <button id="selectAllBtn" class="btn btn-primary" onclick="toggleSelectAll()">Chọn tất cả</button>
-        <form id="cartForm">
+        <form id="cartForm" th:action="@{/panda/giohang/thanhtoan}" method="post">
+            <input type="hidden" name="selectedItems">
             <table class="table">
                 <thead>
                 <tr>
@@ -327,6 +328,7 @@
 
             $.ajax({
                 type: 'POST',
+                headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                 url: '/panda/giohang/updateQuantity',
                 contentType: 'application/json',
                 data: JSON.stringify({
@@ -364,6 +366,7 @@
 
             $.ajax({
                 type: 'POST',
+                headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                 url: '/panda/giohang/updateQuantity',
                 contentType: 'application/json',
                 data: JSON.stringify({
@@ -388,6 +391,7 @@
 
             $.ajax({
                 type: 'POST',
+                headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                 url: '/panda/giohang/delete',
                 contentType: 'application/json',
                 data: JSON.stringify({
@@ -444,43 +448,14 @@
                 // AJAX request để kiểm tra số lượng tồn kho trước khi thanh toán
                 $.ajax({
                     type: 'POST',
+                    headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                     url: '/panda/giohang/checkInventory',
                     contentType: 'application/json',
                     data: JSON.stringify({selectedItems: selectedItems}),
                     success: function (response) {
                         if (response.valid) {
-                            const form = document.createElement('form');
-                            form.method = 'POST';
-                            form.action = '/panda/giohang/thanhtoan';
-
-                            const input = document.createElement('input');
-                            input.type = 'hidden';
-                            input.name = 'selectedItems';
-                            input.value = JSON.stringify(selectedItems);
-                            form.appendChild(input);
-
-                            const totalAmountInput = document.createElement('input');
-                            totalAmountInput.type = 'hidden';
-                            totalAmountInput.name = 'totalAmount';
-                            const totalAmountValue = totalPriceElement.textContent.replace(/[^0-9.-]+/g, '');
-
-                            // Kiểm tra và chuyển đổi giá trị totalAmountValue
-                            const totalAmount = parseInt(totalAmountValue, 10);
-                            if (isNaN(totalAmount)) {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Lỗi!',
-                                    text: 'Giá trị tổng tiền không hợp lệ.'
-                                });
-                                return;
-                            }
-
-                            totalAmountInput.value = totalAmount;
-                            console.log("Total Amount: ", totalAmountInput.value); // Kiểm tra giá trị của totalAmountInput
-
-                            form.appendChild(totalAmountInput);
-
-                            document.body.appendChild(form);
+                            const form = document.getElementById('cartForm');
+                            form.elements.selectedItems.value = JSON.stringify(selectedItems);
                             form.submit();
 
                         } else {

@@ -77,14 +77,16 @@
                 <a th:href="@{/panda/kichthuoc/update/{id} (id=${kt.id})}">
                     <i class="fa-regular fa-pen-to-square" style="color: #000000;font-size: 25px"></i>
                 </a>
-                <a th:href="@{/panda/kichthuoc/remove/{id} (id=${kt.id})}">
+                <form method="post" th:action="@{/panda/kichthuoc/remove/{id} (id=${kt.id})}" class="d-inline">
+                    <button type="submit" class="btn btn-link p-0" aria-label="Chuyển trạng thái">
                     <i th:if="${kt.trangthai == 0}">
                         <i class="fa-solid fa-toggle-on" style="color: #00040a;font-size: 25px"></i>
                     </i>
                     <i th:if="${kt.trangthai == 1}">
                         <i class="fa-solid fa-toggle-off" style="color: #00040a;font-size: 25px"></i>
                     </i>
-                </a>
+                </button>
+                </form>
             </td>
         </tr>
         </tbody>

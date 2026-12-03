@@ -249,7 +249,7 @@ public class sanphanController {
     }
 
 
-    @GetMapping("xoa/{id}")
+    @PostMapping("xoa/{id}")
         public String xoa(@PathVariable Integer id) {
             if(id != null ){
                 hinhanhService.xoa(id);

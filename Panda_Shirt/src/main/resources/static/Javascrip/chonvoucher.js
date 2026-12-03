@@ -14,7 +14,7 @@ $(document).on('input', '#mavoucher-input', function () {
 function nhapvoucher(voucherId) {
     console.log("Voucher ID: ", voucherId);
     $.ajax({
-        url: "/panda/banhangoffline/selectvc",
+        url: '/panda/banhangoffline/selectvc?idhoadon=' + document.getElementById('currentInvoiceId').value,
         type: "GET",
         data: {
             id: voucherId
@@ -51,7 +51,7 @@ function chonVoucher(element) {
     var voucherId = $(element).data('id');
     console.log("Voucher ID: ", voucherId);
     $.ajax({
-        url: "/panda/banhangoffline/selectvc",
+        url: '/panda/banhangoffline/selectvc?idhoadon=' + document.getElementById('currentInvoiceId').value,
         type: "GET",
         data: {
             id: voucherId

@@ -7,12 +7,10 @@ import com.example.demo.DTO.TaiKhoanDTO;
 import com.example.demo.entity.*;
 import com.example.demo.respository.*;
 import com.example.demo.respository.nhanVien.DonHangRepository;
-import com.example.demo.service.DonHangService;
 import com.example.demo.service.TaiKhoanService;
 import com.example.demo.services.BanHangService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,18 +22,16 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
-import java.time.LocalTime;
+import org.springframework.transaction.annotation.Transactional;
+import com.example.demo.service.GioHangService;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/panda/banhangoffline")
 public class BanHangOffline {
-    @Autowired
-    private HttpServletRequest request;
 
     @Autowired
     HoaDonRepository hoaDonRepository;
@@ -48,19 +44,12 @@ public class BanHangOffline {
     @Autowired
     VoucherRepository voucherRepository;
     @Autowired
-    NhanVienRespository nhanVienRespository;
-    @Autowired
     KhachHangRepository khachHangRepository;
     @Autowired
     TaiKhoanService taiKhoanService;
     @Autowired
     DonHangRepository donHangRepository;
-    @Autowired
-    DonHangService donHangService;
 
-
-    private Integer idhd;
-    private Integer idmax;;
 
     @GetMapping("/hienthi")
     public String show(Model model) {
@@ -121,7 +110,6 @@ public class BanHangOffline {
         } else {
             id = 1;
         }
-        this.idmax = id;
         model.addAttribute("hoaDons", hoaDon);
         model.addAttribute("lsvoucher", validVouchers);
         model.addAttribute("lsspct", spct);
@@ -197,22 +185,11 @@ public class BanHangOffline {
 
     @GetMapping("/muahang/{id}")
     public String muahang(@PathVariable(value = "id",required = false) int idhoadon, Model model) {
-        this.idhd = idhoadon;
-        List<HoaDon> hoaDons = hoaDonRepository.findAll();
-        // Đánh dấu hóa đơn được chọn là active
-        for (HoaDon hoaDon : hoaDons) {
-            if (hoaDon.getId() == idhoadon) {
-                hoaDon.setActive(true);
-            } else {
-                hoaDon.setActive(false);
-            }
-            hoaDonRepository.save(hoaDon);
-        }
-
-        List<HoaDonCT> hoaDonCTList = hoaDonCTRepository.findhoadonct(idhoadon);
         HoaDon lshd = hoaDonRepository.findById(idhoadon).orElse(null);
-//        BigDecimal tongTien = hoaDonCTRepository.TongTienByHoaDonId(idhd);
-        BigDecimal tt = tongtien(idhd);
+        if (lshd == null || lshd.getKhachHang() != null || lshd.getNhanVien() != null || lshd.getTrangthai() != 0)
+            return "redirect:/panda/banhangoffline";
+        List<HoaDonCT> hoaDonCTList = hoaDonCTRepository.findhoadonct(idhoadon);
+        BigDecimal tt = hoaDonCTRepository.TongTienByHoaDonId(idhoadon);
         DecimalFormat decimalFormat = new DecimalFormat("#,###.00");
         String tongTien = decimalFormat.format(tt);
         String thanhtien = decimalFormat.format(tt);
@@ -254,161 +231,78 @@ public class BanHangOffline {
         return ResponseEntity.ok(hoaDons);
     }
 
-    private static final HashMap<String, Integer> demstt = new HashMap<>();
-
     @PostMapping("/taohd")
-    public ResponseEntity<Map<String, String>> taohoadon(Model model) {
-        String hd = hoaDonRepository.findMaxMaHoaDon();
-        int demhd;
-        if (hd == null) {
-            demhd = 1;
-        } else {
-            demhd = Integer.parseInt(hd.substring(2)) + 1;
-        }
-        String mahd = String.format("HD%03d", demhd);
-
-        // Tạo mã hóa đơn
-        HoaDon newhd = new HoaDon();
-        newhd.setMahoadon(mahd);
-        newhd.setActive(false);
-        newhd.setNgaytao(LocalDate.now());
-        hoaDonRepository.save(newhd);
-        int idhdon = newhd.getId();
-        Map<String, String> response = new HashMap<>();
-        response.put("mahoadon", mahd);
-        BigDecimal tongTien = hoaDonCTRepository.TongTienByHoaDonId(idhdon);
-        model.addAttribute("tongTien", tongTien);
-        return ResponseEntity.ok(response);
+    @Transactional
+    public ResponseEntity<?> taohoadon() {
+        HoaDon invoice = new HoaDon();
+        invoice.setNgaytao(LocalDate.now());
+        invoice.setLanin(0);
+        hoaDonRepository.saveAndFlush(invoice);
+        invoice.setMahoadon("HDQ" + Integer.toString(invoice.getId(), 36).toUpperCase(Locale.ROOT));
+        return ResponseEntity.ok(Map.of("mahoadon", invoice.getMahoadon(), "id", invoice.getId()));
     }
 
-    BigDecimal tongtien(int id) {
-        this.idhd = id;
-        return hoaDonCTRepository.TongTienByHoaDonId(idhd);
+    private HoaDon draft(int id) {
+        return hoaDonRepository.lockDraft(id)
+                .orElseThrow(() -> new IllegalArgumentException("Hóa đơn không tồn tại hoặc đã thanh toán."));
     }
 
-
-    @PostMapping("/taohdct")
-    public ResponseEntity<String> createHoaDonCT(@RequestBody HoaDonCTDTO dto,
-                                                 Model model,RedirectAttributes redirectAttributes) {
-        HoaDonCT hoaDonCT = new HoaDonCT();
-        Map<String, String> response = new HashMap<>();
-        System.out.println("id hd " + idhd);
-        if(idhd == null){
-            return ResponseEntity.badRequest().body("Chưa chọn hóa đơn!");
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Object invalidInvoice(IllegalArgumentException ex, HttpServletRequest request, RedirectAttributes flash) {
+        if (request.getRequestURI().endsWith("/thanhtoan")) {
+            String id = request.getParameter("idhoadon");
+            flash.addFlashAttribute("loi", ex.getMessage());
+            String path = id != null && id.matches("[1-9][0-9]*") ? "/muahang/" + id : "";
+            return new org.springframework.web.servlet.ModelAndView("redirect:/panda/banhangoffline" + path);
         }
-        hoaDonCT.setHoaDon(new HoaDon(idhd));
-        hoaDonCT.setSanPhamChiTiet(new SanPhamChiTiet(dto.getIdSanPhamCT()));
-        hoaDonCT.setDongia(dto.getDonGia());
-        hoaDonCT.setSoluong(dto.getSoLuong());
-        SanPhamChiTiet spct = sanPhamChiTietRepository.findById(dto.getIdSanPhamCT()).get();
-        HoaDonCT existingHoaDonCT = hoaDonCTRepository.findByHoaDonIdAndSanPhamId(idhd, dto.getIdSanPhamCT());
-        if (existingHoaDonCT != null) {
-            int soluongban = existingHoaDonCT.getSoluong() + 1;
-            if(soluongban > spct.getSoluongsanpham()){
-                System.out.println("số lượng không đủ");
-                return ResponseEntity.badRequest().body("Số lượng vượt quá số lượng tồn kho");
-            }
-            existingHoaDonCT.setSoluong(soluongban);
-            existingHoaDonCT.setId(existingHoaDonCT.getId());
-            BigDecimal totalPrice = existingHoaDonCT.getDongia().multiply(BigDecimal.valueOf(existingHoaDonCT.getSoluong()));
-            existingHoaDonCT.setTongtien(totalPrice);
-            System.out.println("id hdct : " + existingHoaDonCT.getId());
-            hoaDonCTRepository.save(existingHoaDonCT);
-            return ResponseEntity.ok("Thành công !");
-        }
-        // Nếu không tồn tại, tạo mới
-        BigDecimal donGia = dto.getDonGia();
-        int soLuong = dto.getSoLuong();
-        BigDecimal thanhTien = donGia.multiply(BigDecimal.valueOf(soLuong));
-        hoaDonCT.setTongtien(thanhTien);
-        hoaDonCT.setNgaytao(LocalDate.now());
-        hoaDonCTRepository.save(hoaDonCT);
-        return ResponseEntity.ok("Thành công !");
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage(), "error", ex.getMessage()));
     }
 
-    @PostMapping("/taohdctqr")
-    public ResponseEntity<?> taohdct(@RequestBody HoaDonCTDTO dto,Model model,RedirectAttributes redirectAttributes) {
-        String maspct = dto.getMaspct();
-        SanPhamChiTiet spct = sanPhamChiTietRepository.findByMaspct(maspct);
-        System.out.println("mã spct" + maspct);
-        HoaDonCT hoaDonCT = new HoaDonCT();
-        if(spct == null){
-            redirectAttributes.addFlashAttribute("loi", "Không tìm thấy sản phẩm");
-            return ResponseEntity.badRequest().body(Map.of("message","Không tìm thấy sản phẩm!"));
+    @PostMapping({"/taohdct", "/taohdctqr"})
+    @Transactional
+    public ResponseEntity<?> addLine(@RequestParam int idhoadon, @RequestBody HoaDonCTDTO dto) {
+        HoaDon invoice = draft(idhoadon);
+        SanPhamChiTiet product = dto.getIdSanPhamCT() == null
+                ? sanPhamChiTietRepository.findByMaspct(dto.getMaspct())
+                : sanPhamChiTietRepository.findById(dto.getIdSanPhamCT()).orElse(null);
+        if (product == null) throw new IllegalArgumentException("Không tìm thấy sản phẩm.");
+        HoaDonCT line = hoaDonCTRepository.findByHoaDonIdAndSanPhamId(idhoadon, product.getId());
+        if (line == null) {
+            line = new HoaDonCT();
+            line.setHoaDon(invoice);
+            line.setSanPhamChiTiet(product);
+            line.setNgaytao(LocalDate.now());
         }
-        if(idhd == null){
-            redirectAttributes.addFlashAttribute("loi", "Chưa chọn hóa đơn!");
-            return ResponseEntity.badRequest().body(Map.of("message","Chưa chọn hóa đơn!"));
-        }
-        if(spct == null){
-
-            redirectAttributes.addFlashAttribute("loi", "Không tìm thấy sản phẩm");
-            return ResponseEntity.badRequest().body(Map.of("message","Không tìm thấy sản phẩm!"));
-
-        }
-        int soLuongTonKho = spct.getSoluongsanpham();
-
-        if (soLuongTonKho <= 0) {
-            redirectAttributes.addFlashAttribute("loi", "Sản phẩm hết hàng!");
-            return ResponseEntity.badRequest().body(Map.of("message", "Sản phẩm hết hàng!"));
-        }
-
-        hoaDonCT.setHoaDon(new HoaDon(idhd));
-        hoaDonCT.setSanPhamChiTiet(spct);
-        hoaDonCT.setDongia(BigDecimal.valueOf(spct.getDongia()));
-        hoaDonCT.setSoluong(1);
-        HoaDonCT existingHoaDonCT = hoaDonCTRepository.findByHoaDonIdAndSanPhamId(idhd, spct.getId());
-        if (existingHoaDonCT != null) {
-            int soLuongMoi = existingHoaDonCT.getSoluong() + 1;
-            if (soLuongMoi > soLuongTonKho) {
-                redirectAttributes.addFlashAttribute("loi", "Số lượng nhập vượt quá số lượng tồn kho");
-                return ResponseEntity.badRequest().body(Map.of("message", "Số lượng yêu cầu vượt quá tồn kho!"));
-            }
-            existingHoaDonCT.setSoluong(soLuongMoi);
-            existingHoaDonCT.setId(existingHoaDonCT.getId());
-            BigDecimal totalPrice = existingHoaDonCT.getDongia().multiply(BigDecimal.valueOf(existingHoaDonCT.getSoluong()));
-            existingHoaDonCT.setTongtien(totalPrice);
-            System.out.println("id hdct : " + existingHoaDonCT.getId());
-            hoaDonCTRepository.save(existingHoaDonCT);
-            return ResponseEntity.ok(Map.of("ok", "Thành công!"));
-        }
-        // Nếu không tồn tại, tạo mới
-        BigDecimal donGia = BigDecimal.valueOf(spct.getDongia());
-        int soLuong = 1;
-        BigDecimal thanhTien = donGia.multiply(BigDecimal.valueOf(soLuong));
-        hoaDonCT.setTongtien(thanhTien);
-        hoaDonCT.setNgaytao(LocalDate.now());
-        hoaDonCTRepository.save(hoaDonCT);
-        return ResponseEntity.ok(Map.of("message", "Thành công!"));
+        int added = dto.getSoLuong() == null ? 1 : dto.getSoLuong();
+        if (added <= 0) throw new IllegalArgumentException("Số lượng phải lớn hơn 0.");
+        setQuantity(line, (long) line.getSoluong() + added);
+        hoaDonCTRepository.save(line);
+        return ResponseEntity.ok(Map.of("message", "Đã thêm sản phẩm."));
     }
 
+    private void setQuantity(HoaDonCT line, long quantity) {
+        SanPhamChiTiet product = line.getSanPhamChiTiet();
+        if (quantity <= 0 || product.getSoluongsanpham() == null || quantity > product.getSoluongsanpham()
+                || !Double.isFinite(product.getDongia()) || product.getDongia() <= 0)
+            throw new IllegalArgumentException("Giá bán hoặc số lượng sản phẩm không hợp lệ.");
+        line.setSoluong((int) quantity);
+        line.setDongia(BigDecimal.valueOf(product.getDongia()));
+        line.setTongtien(line.getDongia().multiply(BigDecimal.valueOf(quantity)));
+    }
+
+    private HoaDonCT draftLine(int invoiceId, int lineId) {
+        draft(invoiceId);
+        return hoaDonCTRepository.findById(lineId).filter(line -> line.getHoaDon().getId() == invoiceId)
+                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không thuộc hóa đơn đang mở."));
+    }
 
     @PostMapping("/update")
-    public ResponseEntity<String> updateProduct(@RequestBody HoaDonCTDTO dto, Model model, RedirectAttributes redirectAttributes) {
-        HoaDonCT hoaDonCT = hoaDonCTRepository.findById(dto.getIdHoadon())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn chi tiết"));
-        System.out.println("idspct = " + dto.getIdSanPhamCT());
-        Optional<SanPhamChiTiet> spctOptional = sanPhamChiTietRepository.findById(dto.getIdSanPhamCT());
-        if (spctOptional.isEmpty()) {
-            return ResponseEntity.badRequest().body("Không tìm thấy sản phẩm chi tiết.");
-        }
-        SanPhamChiTiet spct = spctOptional.get();
-        if (dto.getSoLuong() > spct.getSoluongsanpham()) {
-            return ResponseEntity.badRequest().body("Số lượng nhập vượt quá số lượng tồn kho");
-        }
-        if (dto.getSoLuong() <= 0) {
-            return ResponseEntity.badRequest().body("Số lượng phải lớn hơn 0");
-        }
-
-        hoaDonCT.setSoluong(dto.getSoLuong());
-        hoaDonCT.setTongtien(dto.getThanhTien());
-        hoaDonCT.setTrangthai(1);
-        BigDecimal tongTien = tongtien(idhd);
-        System.out.println("tongTien :"+ tongTien);
-        System.out.println("Thành tièn:"+  dto.getThanhTien());
-        System.out.println("sl :"+  dto.getSoLuong());
-        hoaDonCTRepository.save(hoaDonCT);
-        return ResponseEntity.ok("Cập nhật thành công" );
+    @Transactional
+    public ResponseEntity<?> updateProduct(@RequestParam int idhoadon, @RequestBody HoaDonCTDTO dto) {
+        if (dto.getIdHoadon() == null || dto.getSoLuong() == null)
+            throw new IllegalArgumentException("Thiếu sản phẩm hoặc số lượng.");
+        setQuantity(draftLine(idhoadon, dto.getIdHoadon()), dto.getSoLuong());
+        return ResponseEntity.ok("Cập nhật thành công.");
     }
 
     @GetMapping("/chonkh")
@@ -416,6 +310,7 @@ public class BanHangOffline {
                                                       Model model) {
         Map<String, String> response = new HashMap<>();
         KhachHang kh = khachHangRepository.findById(id).orElse(null);
+        if (kh == null) return ResponseEntity.notFound().build();
         response.put("tenkh", kh.getTenkhachhang());
         response.put("id", String.valueOf(kh.getId()));
         response.put("sdt", kh.getSdt());
@@ -432,292 +327,99 @@ public class BanHangOffline {
     }
 
     @GetMapping("/selectvc")
-    public ResponseEntity<Map<String, String>> chonVoucher(@RequestParam(value = "id", defaultValue = "0") String id,
-                                                           Model model) {
-        System.out.println("Voucher ID nhận từ client: " + id);
-        Map<String, String> response = new HashMap<>();
-        DecimalFormat decimalFormat = new DecimalFormat("#,###.00");
-        BigDecimal tt = tongtien(idhd);
-        BigDecimal thanhtien = BigDecimal.ZERO;
-        String loai = "0";
-
-        Optional<Voucher> checkvoucher = voucherRepository.findByMa(id);
-        if (checkvoucher.isPresent() && checkvoucher.get().getTrangThai() == 1 &&
-                Integer.parseInt(checkvoucher.get().getSoLuong()) >= 1) {
-            Voucher voucher = checkvoucher.get();
-            System.out.println("Voucher ID nhận từ client: " + id);
-            int mucgiam = Integer.parseInt(voucher.getMucGiam());
-            int giamin = Integer.parseInt(voucher.getDieuKien());
-            if (tt.compareTo(new BigDecimal(giamin)) < 0) {
-                response.put("error", "Tổng tiền phải lớn hơn " + decimalFormat.format(new BigDecimal(giamin)) + " để áp dụng voucher.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            if (voucher.isLoai()) {
-                BigDecimal mucGiamBD = new BigDecimal(mucgiam);
-                BigDecimal sophantram = tt.divide(new BigDecimal(100), RoundingMode.HALF_UP).multiply(mucGiamBD);
-                loai = voucher.getMucGiam() + "% ";
-            } else {
-                thanhtien = tt.subtract(new BigDecimal(mucgiam));
-                BigDecimal giamgia = new BigDecimal(voucher.getMucGiam());
-                if(thanhtien.compareTo(giamgia) <= 0){
-                    thanhtien = BigDecimal.ZERO;
-                    System.out.println("0dd" +thanhtien);
-                    System.out.println("mức giảm vnd : " +giamgia);
-                }else{
-                    thanhtien = tt.subtract(giamgia);
-                    System.out.println("tiền gốc " +thanhtien);
-                }
-                String formattedgiamgia = decimalFormat.format(giamgia);
-                loai = formattedgiamgia + " VND ";
-            }
-        } else {
-            response.put("error", "Voucher không tồn tại hoặc đã hết");
-            System.out.println("Voucher không tồn tại.");
-            thanhtien = tt;
-            System.out.println("không vc :" +thanhtien);
-            loai = "0";
-            return ResponseEntity.badRequest().body(response);
-        }
-        String formattedThanhtien = decimalFormat.format(thanhtien);
-        System.out.println("a"+formattedThanhtien+"a");
-
-        response.put("thanhtien", formattedThanhtien);
-//        response.put("thanhtien", formattedThanhtien);
-        response.put("thanhTien", String.valueOf(thanhtien));
-        response.put("tt", String.valueOf(tt));
-        response.put("mavocher", checkvoucher.isPresent() ? checkvoucher.get().getMa() : "");
-        response.put("idvoucher", checkvoucher.isPresent() ? String.valueOf(checkvoucher.get().getId()) : "0");
-        response.put("mucgiam", loai);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<?> chonVoucher(@RequestParam String id, @RequestParam int idhoadon) {
+        BigDecimal total = hoaDonCTRepository.TongTienByHoaDonId(idhoadon);
+        Voucher voucher = voucherRepository.findByMa(id).filter(v -> GioHangService.validVoucher(v, total))
+                .orElseThrow(() -> new IllegalArgumentException("Voucher không áp dụng cho hóa đơn này."));
+        BigDecimal payable = GioHangService.payable(total, voucher);
+        return ResponseEntity.ok(Map.of("thanhtien", new DecimalFormat("#,##0.00").format(payable),
+                "thanhTien", payable, "tt", total, "mavocher", voucher.getMa(), "idvoucher", voucher.getId(),
+                "mucgiam", voucher.getMucGiam() + (voucher.isLoai() ? " %" : " VND")));
     }
 
     @PostMapping("/delete")
-    public ResponseEntity<?> deleteHoaDonCT(@RequestParam Integer idHoaDonCT,RedirectAttributes redirectAttributes,Model model) {
-        System.out.println("ID hd : " + idHoaDonCT);
-        try {
-            HoaDonCT hoaDonCT = hoaDonCTRepository.findById(idHoaDonCT)
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy Hóa đơn chi tiết"));
-            hoaDonCTRepository.delete(hoaDonCT);
-            return ResponseEntity.ok("Xóa thành công");
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Có lỗi xảy ra khi xóa");
-        }
+    @Transactional
+    public ResponseEntity<?> deleteHoaDonCT(@RequestParam int idhoadon, @RequestParam int idHoaDonCT) {
+        hoaDonCTRepository.delete(draftLine(idhoadon, idHoaDonCT));
+        return ResponseEntity.ok("Xóa thành công");
     }
-    @PreAuthorize("isAuthenticated()")
+
     @PostMapping("/thanhtoan")
-    public String thanhtoan(
-            @RequestParam(value = "idhoadon",required = false) Integer idhoadon,
-            @RequestParam(value = "idvoucher", required = false) Integer idvoucher,
-            @RequestParam(value = "thanhtien",defaultValue = "0") BigDecimal thanhtien,
-            @RequestParam(value = "tongtien",defaultValue = "0") BigDecimal tongtien,
-            @RequestParam("sdt") String sdt,
-            @RequestParam("giaohang") String giaohang,
-//            @RequestParam("tinh") String tinh,
-//            @RequestParam("huyen") String huyen,
-//            @RequestParam("xa") String xa,
-//            @RequestParam("tentinh") String tentinh,
-//            @RequestParam("tenhuyen") String tenhuyen,
-//            @RequestParam("tenxa") String tenxa,
-
-            @RequestParam(value = "diachicuthe",defaultValue = "Hà Nội") String diachicuthe,
-
-            @RequestParam(value = "ghichu",defaultValue = "trống") String ghichu,
-
-            @RequestParam(value = "tenkh",defaultValue= "Khách lẻ") String tenkh,
-            @RequestParam("mucgiam") String giagiam,
-            @RequestParam(value = "checkbox-tt",defaultValue = "1") String checkbox,
-            RedirectAttributes redirectAttributes,
-            Model model ,
-            @AuthenticationPrincipal UserDetails userDetails
-
-    ) {
-        HoaDon hd = hoaDonRepository.finid(idhoadon);
-        DonHang dh = new DonHang();
-        if (hd == null) {
-            System.out.println("hd trống ");
-            redirectAttributes.addFlashAttribute("loi", "Chưa chọn hóa đơn");
-            return "redirect:/panda/banhangoffline";
+    @Transactional
+    public String thanhtoan(@RequestParam int idhoadon, @RequestParam(required = false) Integer idvoucher,
+                            @RequestParam(defaultValue = "") String sdt, @RequestParam String giaohang,
+                            @RequestParam(defaultValue = "") String diachicuthe, @RequestParam(defaultValue = "") String ghichu,
+                            @RequestParam(defaultValue = "Khách lẻ") String tenkh,
+                            @RequestParam(value = "checkbox-tt", defaultValue = "1") String checkbox,
+                            RedirectAttributes flash, @AuthenticationPrincipal UserDetails principal) {
+        HoaDon invoice = draft(idhoadon);
+        boolean delivery = "1".equals(giaohang);
+        if ((!sdt.isBlank() && !sdt.matches("0[0-9]{9}")) || (delivery && (sdt.isBlank() || diachicuthe.isBlank())))
+            throw new IllegalArgumentException("Vui lòng kiểm tra số điện thoại và địa chỉ giao hàng.");
+        var account = taiKhoanService.findByTenDangNhap(principal.getUsername());
+        if (account == null || account.getNhanVienDTO() == null) throw new IllegalArgumentException("Không tìm thấy nhân viên.");
+        List<HoaDonCT> lines = hoaDonCTRepository.findhoadonct(idhoadon);
+        if (lines.isEmpty()) throw new IllegalArgumentException("Hóa đơn chưa có sản phẩm.");
+        BigDecimal total = BigDecimal.ZERO;
+        for (HoaDonCT line : lines) {
+            int quantity = line.getSoluong();
+            if (quantity <= 0 || line.getDongia() == null || line.getDongia().signum() <= 0
+                    || sanPhamChiTietRepository.adjustStock(line.getSanPhamChiTiet().getId(), -quantity) != 1)
+                throw new IllegalArgumentException("Giá hoặc tồn kho đã thay đổi. Vui lòng kiểm tra lại hóa đơn.");
+            line.setTongtien(line.getDongia().multiply(BigDecimal.valueOf(quantity)));
+            total = total.add(line.getTongtien());
         }
-//        NhanVien nhanVien = nhanVienRespository.findById(3).orElse(null);
-
-        if(giaohang.equals("1")){
-            if(sdt.isBlank() || diachicuthe.isBlank()){
-                redirectAttributes.addFlashAttribute("loi", "Chưa nhập đầy đủ thông tin người nhận");
-                return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-            }
-            dh.setTrangThai("Đã duyệt");
+        KhachHang customer = sdt.isBlank() ? null : khachHangRepository.findBySdt(sdt);
+        if (!sdt.isBlank() && customer == null) {
+            customer = new KhachHang();
+            customer.setMakhachhang("KH" + UUID.randomUUID().toString().substring(0, 6));
+            customer.setTenkhachhang(tenkh);
+            customer.setSdt(sdt);
+            customer.setDiachi(diachicuthe);
+            customer.setTrangthai(1);
+            customer.setTinhtrang(true);
+            customer.setDelete(true);
+            khachHangRepository.save(customer);
         }
-
-        List<HoaDonCT> lshdct = hoaDonCTRepository.findhdct(idhoadon);
-        if (lshdct == null || lshdct.isEmpty()) {
-            redirectAttributes.addFlashAttribute("loi", "Chưa có sản phẩm nào");
-            model.addAttribute("loi", "Chưa có sản phẩm nào");
-            return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-        }
-
-
-        if(giaohang.equals("1")){
-            if(sdt.trim().isEmpty() || diachicuthe.trim().isEmpty()){
-
-                redirectAttributes.addFlashAttribute("loi", "Chưa nhập đầy đủ thông tin người nhận");
-                return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-            }
-            dh.setTrangThai("Đã duyệt");
-        }
-
-        if(checkbox.equals("0") && giaohang.equals("1") ){
-            dh.setTrangthaioffline(true);
-            hd.setTttt(0);
-        }else{
-            dh.setTrangthaioffline(false);
-            hd.setTttt(1);
-        }
-
-
-
-        if (sdt.isBlank()) {
-            KhachHang kh1 = khachHangRepository.findById(6).orElse(null);
-
-            if (kh1 != null) {
-                System.out.println("Khách hàng mặc định");
-                hd.setKhachHang(kh1);
-                dh.setKhachHang(kh1);
-            } else {
-                System.out.println("Không tìm thấy khách hàng mặc định!");
-            }
-        } else {
-            KhachHang kh = khachHangRepository.findBySdt(sdt);
-            if (kh == null) {
-                if (!sdt.matches("^0[0-9]{9}$")) {
-                    redirectAttributes.addFlashAttribute("loi", "Số sai định dạng");
-                    return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-                }
-                kh = new KhachHang();
-                String maKhachHang = "KH" + UUID.randomUUID().toString().replace("-", "").substring(0, 6);
-                kh.setMakhachhang(maKhachHang);
-                kh.setTenkhachhang(tenkh);
-                kh.setTrangthai(1);
-                kh.setDelete(true);
-                kh.setTinhtrang(true);
-                kh.setSdt(sdt);
-                kh.setDiachi(diachicuthe);
-//                kh.setTinhtp(tinh);
-//                kh.setQuanhuyen(huyen);
-//                kh.setXaphuong(xa);
-//                kh.setTentinh(tentinh);
-//                kh.setTenhuyen(tenhuyen);
-//                kh.setTenxa(tenxa);
-                System.out.println("Thêm khách hàng mới");
-                khachHangRepository.save(kh);
-            } else {
-                kh.setTenkhachhang(tenkh);
-                kh.setSdt(sdt);
-                kh.setDiachi(diachicuthe);
-
-                kh.setTrangthai(1);
-                kh.setTinhtrang(true);
-                kh.setDelete(true);
-
-//                kh.setTinhtp(tinh);
-//                kh.setQuanhuyen(huyen);
-//                kh.setXaphuong(xa);
-//                kh.setTentinh(tentinh);
-//                kh.setTenhuyen(tenhuyen);
-//                kh.setTenxa(tenxa);
-                System.out.println("Cập nhật khách hàng");
-                khachHangRepository.save(kh);
-            }
-            hd.setKhachHang(kh);
-            dh.setKhachHang(kh);
-
-        }
-        Voucher vc = null;
+        Voucher voucher = null;
         if (idvoucher != null && idvoucher > 0) {
-            vc = voucherRepository.findById(idvoucher).orElse(null);
-            if (vc == null || Integer.parseInt(vc.getSoLuong()) <= 0) {
-                System.out.println("vc trống ");
-                redirectAttributes.addFlashAttribute("loi", "Voucher không hợp lệ hoặc đã hết số lượng");
-                return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-            }
-
-            KhachHang checkkh = khachHangRepository.findBySdt(sdt);
-            if (checkkh != null && vc != null) {
-                boolean checkmavoucher = hoaDonRepository.checkmavoucher(vc.getId(), checkkh.getId());
-                if (checkmavoucher) {
-                    redirectAttributes.addFlashAttribute("loi", "Voucher đã được sử dụng cho khách hàng này");
-                    System.out.println("vc đã dùng ");
-                    return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-                }
-            }
-
-
-            if (vc != null && Integer.parseInt(vc.getSoLuong()) > 0) {
-                int currentQuantity = Integer.parseInt(vc.getSoLuong());
-                currentQuantity -= 1;
-                vc.setSoLuong(String.valueOf(currentQuantity));
-                voucherRepository.save(vc);
-            }
+            voucher = voucherRepository.lockForSale(idvoucher)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy voucher."));
+            if (!GioHangService.validVoucher(voucher, total)
+                    || (!voucher.isLoaikhachhang() && customer == null)
+                    || (customer != null && hoaDonRepository.checkmavoucher(idvoucher, customer.getId())))
+                throw new IllegalArgumentException("Voucher không áp dụng cho hóa đơn này.");
+            voucher.setSoLuong(String.valueOf(Integer.parseInt(voucher.getSoLuong()) - 1));
+            invoice.setGiagiam(voucher.getMucGiam() + (voucher.isLoai() ? " %" : " VNĐ"));
         }
+        NhanVien employee = mapToNhanvien(account.getNhanVienDTO());
+        invoice.setNhanVien(employee);
+        invoice.setKhachHang(customer);
+        invoice.setVoucher(voucher);
+        invoice.setThanhtien(GioHangService.payable(total, voucher));
+        invoice.setTongtien(total);
+        invoice.setTrangthai(1);
+        invoice.setNgaymua(LocalDate.now());
+        invoice.setGhiChu(ghichu);
+        invoice.setSdt(sdt);
+        invoice.setDiaChi(diachicuthe);
+        invoice.setTttt(delivery && !"0".equals(checkbox) ? 1 : 0);
+        invoice.setHinhthucmuahang(false);
 
-        for (HoaDonCT hdct : lshdct) {
-            SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
-            int soLuongBan = hdct.getSoluong();
-            int soLuongTon = spct.getSoluongsanpham();
-            if (spct != null) {
-                if(soLuongTon == 0){
-                    redirectAttributes.addFlashAttribute("loi", "Sản phẩm : "+spct.getSanPham().getTensp() +spct.getMauSac().getTen()
-                            + " " + spct.getKichThuoc().getTen() + " đã hết hàng");
-                    return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-                }
-                if(soLuongBan <= 0){
-                    System.out.println("số lg bán");
-                    redirectAttributes.addFlashAttribute("loi", "Số lượng sản phẩm không hợp lệ");
-                    return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-                }
-                if(soLuongTon < soLuongBan){
-                    redirectAttributes.addFlashAttribute("loi", "Sản phẩm : "+spct.getSanPham().getTensp() +spct.getMauSac().getTen()
-                            + " " + spct.getKichThuoc().getTen() + " không đủ hàng");
-                    System.out.println("số lg k đủ");
-                    return "redirect:/panda/banhangoffline/muahang/" + idhoadon;
-                }
-                spct.setSoluongsanpham(soLuongTon - soLuongBan);
-                sanPhamChiTietRepository.save(spct);
-            }
-        }
-
-        String username = userDetails.getUsername();
-        TaiKhoanDTO taiKhoanDto = taiKhoanService.findByTenDangNhap(username);
-        if (taiKhoanDto == null || taiKhoanDto.getNhanVienDTO() == null) {
-            return "redirect:/panda/login";
-        }
-       NhanVien nhanVien = mapToNhanvien(taiKhoanDto.getNhanVienDTO());
-
-        hd.setNhanVien(nhanVien);
-        hd.setVoucher(vc);
-        hd.setThanhtien(thanhtien);
-        hd.setGiagiam(giagiam);
-        hd.setTongtien(tongtien);
-        hd.setTrangthai(1);
-        hd.setNgaymua(LocalDate.now());
-        hd.setGhiChu(ghichu);
-
-
-
-        hoaDonRepository.save(hd);
-
-        dh.setHoaDon(hd);
-        dh.setNhanVien(nhanVien);
-
-        dh.setDiaChi(diachicuthe);
-        dh.setGhiChu(ghichu);
-        dh.setTongtien(tongtien);
-        dh.setSdt(sdt);
-        dh.setNgaytao(LocalDate.now());
-        dh.setHinhthuc(1);
-        donHangRepository.save(dh);
-        this.idhd = null;
-        redirectAttributes.addFlashAttribute("message","Thanh toán thành công");
-        model.addAttribute("message","Thanh toán thành công");
+        DonHang order = new DonHang();
+        order.setHoaDon(invoice);
+        order.setNhanVien(employee);
+        order.setKhachHang(customer);
+        order.setDiaChi(diachicuthe);
+        order.setGhiChu(ghichu);
+        order.setTongtien(invoice.getThanhtien());
+        order.setSdt(sdt);
+        order.setNgaytao(LocalDate.now());
+        order.setHinhthuc(1);
+        order.setTrangThai(delivery ? "Đã duyệt" : "Hoàn thành");
+        order.setTrangthaioffline(delivery && "0".equals(checkbox));
+        donHangRepository.save(order);
+        flash.addFlashAttribute("message", "Thanh toán thành công");
         return "redirect:/panda/banhangoffline";
     }
 

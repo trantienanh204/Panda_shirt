@@ -24,7 +24,8 @@ public class NhanVienDTO {
 
     private boolean delete;
 
-    private Integer trangthai = 1 ;
+    @Builder.Default
+    private Integer trangthai = 1;
 
     private Boolean tinhtrang;
 

@@ -67,14 +67,14 @@
                         <div class="col-md-3">
                             <label class="form-label">Tên khách hàng</label>
                             <div class="input-group">
-                                <input type="text" th:field="*{hoaDon.khachHang.tenkhachhang}" class="form-control" readonly
+                                <input type="text" th:value="*{hoaDon.khachHang?.tenkhachhang ?: 'Khách lẻ'}" class="form-control" readonly
                                        style="background-color: white; color: black; pointer-events: none; border: 1px solid #ced4da;;">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Số điện thoại</label>
                             <div class="input-group">
-                                <input type="text" th:field="*{hoaDon.khachHang.sdt}" class="form-control" readonly
+                                <input type="text" th:value="*{sdt ?: hoaDon.khachHang?.sdt}" class="form-control" readonly
                                        style="background-color: white; color: black; pointer-events: none; border: 1px solid #ced4da;;">
                             </div>
                         </div>
@@ -96,7 +96,7 @@
                         </div>
                         <div class="col-md-9">
                             <label class="form-label">Địa chỉ</label>
-                            <input type="text" th:field="*{hoaDon.khachHang.diachi}" class="form-control" readonly
+                            <input type="text" th:value="*{diaChi ?: hoaDon.khachHang?.diachi}" class="form-control" readonly
                                    style="background-color: white; color: black; pointer-events: none; border: 1px solid #ced4da;;">
                         </div>
                     </div>
@@ -142,9 +142,9 @@
                 <a data-bs-toggle="modal" data-bs-target="#tuchoi">
                     <button class="btn btn-danger">Hủy đơn</button>
                 </a>
-                <a th:href="@{/panda/nhanvien/duyetdon/xacnhan/{id} (id=${id})}">
-                    <button class="btn btn-primary">Đang giao</button>
-                </a>
+                <form method="post" th:action="@{/panda/nhanvien/duyetdon/xacnhan/{id} (id=${DonHang.id})}">
+                    <button type="submit" class="btn btn-primary">Đang giao</button>
+                </form>
             </div>
         </div>
     </div>
@@ -167,7 +167,7 @@
                     <div class="col-md-12">
                         <label class="form-label"><b style="color: red">*</b> Lý do:</label>
                         <div class="input-group">
-                            <textarea th:name="lydohuy" class="form-control" aria-label="With textarea"
+                            <textarea maxlength="225" name="lydohuy" class="form-control" aria-label="With textarea"
                                       placeholder="Nêu lý do hủy đơn" required></textarea>
                         </div>
                     </div>

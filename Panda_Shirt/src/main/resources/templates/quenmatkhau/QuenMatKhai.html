@@ -31,7 +31,7 @@
     <form th:action="@{/quenmatkhau/guimail}" method="post">
         <div class="mb-3">
             <label for="emailOrPhone" class="form-label">Email:</label>
-            <input type="text" id="emailOrPhone" class="form-control" placeholder="Nhập email hoặc số di động" required th:name="tentaikhoan">
+            <input type="email" id="emailOrPhone" class="form-control" placeholder="Nhập email đã đăng ký" required name="tentaikhoan">
         </div>
         <button type="submit" class="btn btn-primary w-100">XÁC NHẬN</button>
     </form>

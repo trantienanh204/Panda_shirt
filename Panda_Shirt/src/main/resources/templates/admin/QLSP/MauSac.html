@@ -78,7 +78,8 @@
                 <a th:href="@{/panda/mausac/update/{id} (id=${ms.id})}" style="margin-right:10px">
                     <i class="fa-regular fa-pen-to-square" style="color: #000000;font-size: 25px"></i>
                 </a>
-                <a th:href="@{/panda/mausac/remove/{id} (id=${ms.id})}">
+                <form method="post" th:action="@{/panda/mausac/remove/{id} (id=${ms.id})}" class="d-inline">
+                    <button type="submit" class="btn btn-link p-0" aria-label="Chuyển trạng thái">
                     <i th:if="${ms.trangthai == 0}">
                         <i class="fa-solid fa-toggle-on"  style="color: #00040a;font-size: 25px">
                         </i>
@@ -87,7 +88,8 @@
                         <i class="fa-solid fa-toggle-off" style="color: #00040a;font-size: 25px">
                         </i>
                     </i>
-                </a>
+                </button>
+                </form>
             </td>
         </tr>
         </tbody>

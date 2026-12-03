@@ -114,14 +114,16 @@
                         th:data-gioitinh="${tkkhachhang.gioitinh}">
                     <i class="fas fa-eye"></i>
                 </button>
-                <a style="margin-left: 10px" th:href="@{/panda/tkkhachhang/change(id=${tkkhachhang.id})}">
+                <form method="post" th:action="@{/panda/tkkhachhang/change(id=${tkkhachhang.id})}" class="d-inline">
+                    <button type="submit" class="btn btn-link p-0" aria-label="Chuyển trạng thái">
                     <i th:if="${tkkhachhang.trangthai == 1}">
                         <i class="fa-solid fa-toggle-on" style="color: #00040a; font-size: 25px"></i>
                     </i>
                     <i th:if="${tkkhachhang.trangthai == 0}">
                         <i class="fa-solid fa-toggle-off" style="color: #00040a; font-size: 25px"></i>
                     </i>
-                </a>
+                </button>
+                </form>
             </td>
         </tr>
         </tbody>

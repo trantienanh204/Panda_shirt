@@ -254,6 +254,7 @@
                 $.ajax({
                     url: '/panda/sanpham/update',
                     type: 'POST',
+                    headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                     contentType: 'application/json',
                     data: JSON.stringify(updates),
                     success: function(response) {
@@ -268,6 +269,7 @@
                         $.ajax({
                             url: '/panda/sanpham/updateStatus',
                             type: 'POST',
+                            headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                             contentType: 'application/json',
                             data: JSON.stringify({ trangthai: trangThai, sanPhamId: id }), // Gửi cả trạng thái và ID sản phẩm
                             success: function() {

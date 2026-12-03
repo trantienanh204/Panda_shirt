@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{/SideBar::dynamic(~{::body})}">
 <head>
-    <meta name="_csrf" content="${_csrf.token}"/>
-    <meta name="_csrf_header" content="${_csrf.headerName}"/>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hóa đơn</title>
@@ -85,7 +83,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <ul id="invoiceTabs" class="nav nav-tabs">
             <li class="nav-item " th:if="${not #lists.isEmpty(hoaDons)}" th:each="hoaDon : ${hoaDons}"
-                th:classappend="${hoaDon.active ? 'active' : ''}">
+                th:classappend="${hoaDon.id == idhoadon ? 'active' : ''}">
                 <a class="nav-link" th:text="${hoaDon.mahoadon}"
                    th:href="@{/panda/banhangoffline/muahang/{id}(id=${hoaDon.id})}"
                 ></a>
@@ -189,8 +187,9 @@
                 if (result.isConfirmed) {
                     // Nếu người dùng xác nhận xóa, thực hiện gọi AJAX
                     $.ajax({
-                        url: '/panda/banhangoffline/delete',
+                        url: '/panda/banhangoffline/delete?idhoadon=' + document.getElementById('currentInvoiceId').value,
                         method: 'POST',
+                        headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
                         data: {idHoaDonCT: idHoaDonCT},
                         success: function (response) {
                             const $row = $(`button[data-id="${idHoaDonCT}"]`).closest('tr').remove();
@@ -309,7 +308,7 @@
             <div class="col-md-6">
                 <div class="d-flex justify-content-between mb-3">
                     <label>Hóa đơn :</label>
-                    <input type="hidden" th:name="idhoadon" th:value="${idhoadon}">
+                    <input type="hidden" name="idhoadon" id="currentInvoiceId" th:value="${idhoadon}">
                     <span th:text="${mahd}" th:name="idhoadon"></span>
                 </div>
 
@@ -636,28 +635,15 @@
                 return;
             }
             fetch('/panda/banhangoffline/taohd', {
-                method: 'POST'
+                method: 'POST',
+                headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content}
             })
                 .then(response => {
-                    if (!response.ok) {
-                    }
+                    if (!response.ok) throw new Error("Tạo hóa đơn thất bại");
                     return response.json(); // Nhận JSON từ server
                 })
                 .then(data => {
-                    var mahd = data.mahoadon; // Lấy mã hóa đơn từ phản hồi
-                    if (tabs.length === 1 && tabs[0].querySelector('.nav-link').textContent === 'trống') {
-                        // Nếu chỉ có một tab mặc định và không có hóa đơn nào
-                        tabs[0].querySelector('.nav-link').textContent = `${mahd}`;
-                    } else {
-                        // Tạo thẻ tab mới
-                        var newTab = document.createElement('li');
-                        newTab.classList.add('nav-item');
-                        var newLink = document.createElement('a');
-                        newLink.classList.add('nav-link');
-                        newLink.textContent = `${mahd}`;
-                        newTab.appendChild(newLink);
-                        invoiceTabs.appendChild(newTab);
-                    }
+                    window.location.assign('/panda/banhangoffline/muahang/' + data.id);
                 })
                 .catch(error => {
                     console.error('Lỗi tạo hd', error);

@@ -61,7 +61,7 @@ public class ThuongHieuController {
         return "admin/QLSP/UPDATE/UpdateThuongHieu";
     }
 
-    @GetMapping("change")
+    @PostMapping("change")
     public String change(@RequestParam("id") int id, Model model,RedirectAttributes redirectAttributes) {
         String role = "admin";
         model.addAttribute("role", role);

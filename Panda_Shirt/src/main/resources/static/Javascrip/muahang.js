@@ -159,8 +159,9 @@ $(document).ready(function () {
         console.log('thanhtien : ', thanhtien);
         row.find('.tong-tien').text(thanhtien.toFixed(2));
         $.ajax({
-            url: '/panda/banhangoffline/update',
+            url: '/panda/banhangoffline/update?idhoadon=' + document.getElementById('currentInvoiceId').value,
             type: 'POST', // Phương thức POST
+            headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
             contentType: 'application/json',
             data: JSON.stringify({
                 idSanPhamCT: productId,
@@ -212,12 +213,6 @@ function setActiveTab(tab) {
     tab.classList.add('active');
 }
 
-$(document).ajaxSend(function (event, xhr, settings) {
-    var csrfToken = $('meta[name="_csrf"]').attr('content');
-    var csrfHeader = $('meta[name="_csrf_header"]').attr('content');
-
-    xhr.setRequestHeader(csrfHeader, csrfToken);
-});
 
 const initialProductList = document.getElementById('product-list-container').innerHTML;
 
@@ -232,7 +227,7 @@ function updateProductList() {
         document.getElementById('product-list-container').innerHTML = initialProductList;
         return;
     }
-    fetch(`http://localhost:8080/panda/banhangoffline/search?keyword=${encodeURIComponent(keyword)}`)
+    fetch(`/panda/banhangoffline/search?keyword=${encodeURIComponent(keyword)}`)
         .then(response => response.json())
         .then(data => {
             console.log("Dữ liệu trả về từ API:", data);
@@ -312,8 +307,9 @@ $(document).on('click', '.product-action button', function (event) {
     if (productId) {
         console.log('ID Sản phẩm:', productId);
         $.ajax({
-            url: '/panda/banhangoffline/taohdct',
+            url: '/panda/banhangoffline/taohdct?idhoadon=' + document.getElementById('currentInvoiceId').value,
             method: 'POST',
+            headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content},
             contentType: 'application/json',
             data: JSON.stringify({
                 idSanPhamCT: productId,
@@ -359,7 +355,7 @@ function findkhachhang() {
         document.getElementById('khachhang-list-container').innerHTML = initialProductListkh;
         return;
     }
-    fetch(`http://localhost:8080/panda/banhangoffline/searchkh?keyword=${encodeURIComponent(keyword)}`)
+    fetch(`/panda/banhangoffline/searchkh?keyword=${encodeURIComponent(keyword)}`)
         .then(response => response.json())
         .then(data => {
             console.log("Dữ liệu trả về từ API:", data);

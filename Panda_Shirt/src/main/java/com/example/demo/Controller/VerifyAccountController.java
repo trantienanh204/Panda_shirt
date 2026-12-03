@@ -1,6 +1,7 @@
 package com.example.demo.Controller;
 
-import com.example.demo.respository.KhachHangRepository;
+import com.example.demo.service.EmailVerification;
+import static com.example.demo.service.EmailVerification.REGISTRATION;
 import com.example.demo.service.EmailService;
 
 import jakarta.servlet.http.HttpSession;
@@ -13,49 +14,25 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.security.SecureRandom;
+import org.springframework.mail.MailException;
 
 @Controller
 @RequestMapping("/panda")
 public class VerifyAccountController {
     @Autowired
     EmailService emailService;
-    @Autowired
-    KhachHangRepository khachHangRepository;
-    // random otp ngẫu nhiên
-    private String generateOTP() {
-        SecureRandom random = new SecureRandom();
-        int otp = 100000 + random.nextInt(900000); // 6-digit OTP
-        return String.valueOf(otp);
-    }
     @GetMapping("/verify")
     public String showVerifyAccount(){
         return "VerifyAccount";
     }
     @PostMapping("/verify")
-    public String verifyAccount(HttpSession session, Model model, @RequestParam("email") String email, RedirectAttributes redirectAttributes){
-        // check valid
-        boolean hasErrors = false;
-        if (email.trim().isEmpty()){
-            model.addAttribute("emailEmpty","Vui lòng nhập email !");
-           hasErrors = true;
-        }
-        if (!email.matches("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$")) {
-            model.addAttribute("emailFormat","Email không đúng định dạng !");
-            hasErrors = true;
-        }
-        if (hasErrors) {
+    public String verifyAccount(HttpSession session, Model model, @RequestParam("email") String email) {
+        REGISTRATION.clear(session);
+        if (!EmailVerification.validAddress(email)) {
+            model.addAttribute("emailFormat", "Vui lòng nhập địa chỉ email hợp lệ.");
             return "VerifyAccount";
         }
-        // lưa email
-        session.setAttribute("email",email);
-        session.setAttribute("otpCreationTime", System.currentTimeMillis()); // Thời gian tạo OTP (ms)
-        // otp
-        String otp = generateOTP();
-        // lưa mã otp vào session
-        session.setAttribute("otp",otp);
-        // gửi otp cho khách hàng
-        // Gửi email thông báo mật khẩu cho người dùng
+        String otp = EmailVerification.newCode();
         String subject = "Chào mừng khách hàng mới !";
         String body = "<!DOCTYPE html>" +
                 "<html lang='vi'>" +
@@ -81,7 +58,13 @@ public class VerifyAccountController {
                 "</body>" +
                 "</html>";
         // gửi mail
-        emailService.sendEmail(email, subject, body);
+        try {
+            emailService.sendEmail(email, subject, body);
+        } catch (MailException e) {
+            model.addAttribute("error", "Gửi email thất bại. Vui lòng thử lại.");
+            return "VerifyAccount";
+        }
+        REGISTRATION.issued(session, email, otp);
         return "redirect:/panda/verifyOtp";
     }
     // show form nhap otp
@@ -91,43 +74,15 @@ public class VerifyAccountController {
     }
     // xử lý otp
     @PostMapping("/verifyOtp")
-    public String verifyOtp(@RequestParam("otp") String inputOtp, HttpSession session, RedirectAttributes redirectAttributes,Model model){
-        // lấy mã otp đã lưa ở session
-        String sessionOtp = (String) session.getAttribute("otp");
-        // Thời gian tồn tại của otp
-        Long otpCreationTime = (Long) session.getAttribute("otpCreationTime");
-        // kiểm tra mã otp
-        if (sessionOtp == null || otpCreationTime == null ||
-                (System.currentTimeMillis() - otpCreationTime > 60000)) { // 60000 ms = 1 phút
-            redirectAttributes.addFlashAttribute("error", "Mã OTP đã hết hạn !");
-
-            // Xóa OTP và thời gian tạo khỏi session
-            session.removeAttribute("otp");
-            session.removeAttribute("otpCreationTime");
-
-            return "redirect:/panda/verify"; // Quay lại trang nhập email
-        }
-        if (sessionOtp != null && sessionOtp.equals(inputOtp)) {
-            // Xóa mã OTP khỏi session sau khi xác minh thành công
-            session.removeAttribute("otp");
-
-            // Chuyển hướng đến trang nhập thông tin người dùng
+    public String verifyOtp(@RequestParam("otp") String inputOtp, HttpSession session, RedirectAttributes redirectAttributes) {
+        if (REGISTRATION.verify(session, inputOtp)) {
             return "redirect:/panda/register";
         }
-        // Check otp nếu người dùng không nhập
-        if (inputOtp == null || inputOtp.trim().isEmpty()){
-            redirectAttributes.addFlashAttribute("OtpEmpty", "Vui lòng nhập mã otp !");
-            return "redirect:/panda/verifyOtp"; // Quay lại trang nhập OTP
+        if (REGISTRATION.pendingEmail(session) == null) {
+            redirectAttributes.addFlashAttribute("error", "Vui lòng yêu cầu mã OTP mới.");
+            return "redirect:/panda/verify";
         }
-        // Check otp sai
-        if (!sessionOtp.equals(inputOtp)){
-            redirectAttributes.addFlashAttribute("OtpError", "Mã OTP không chính xác, vui lòng thử lại !");
-            return "redirect:/panda/verifyOtp"; // Quay lại trang nhập OTP
-        }
-
-        // Nếu mã OTP không hợp lệ, hiển thị thông báo lỗi
-        redirectAttributes.addFlashAttribute("OTPError", "Mã OTP không hợp lệ !");
-        return "VerifyAccountOTP";
-
+        redirectAttributes.addFlashAttribute("OtpError", "Mã OTP không chính xác, vui lòng thử lại.");
+        return "redirect:/panda/verifyOtp";
     }
 }

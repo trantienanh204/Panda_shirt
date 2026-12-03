@@ -48,19 +48,17 @@ public class ThongKeService {
     // Tính tổng doanh thu
     public BigDecimal calculateTotalRevenue() {
         return hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1
-                        && hd.getNhanVien() != null
-                        && hd.getKhachHang() != null) // Kiểm tra nhân viên và khách hàng không null
+                .filter(hd -> hd.getTrangthai() == 1)
                 .map(hd -> hd.getThanhtien() != null ? hd.getThanhtien() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     // Tính doanh thu theo tháng
     public Map<Integer, BigDecimal> calculateMonthlyRevenue() {
+        int year = LocalDate.now().getYear();
         return hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1
-                        && hd.getNhanVien() != null
-                        && hd.getKhachHang() != null) // Kiểm tra nhân viên và khách hàng không null
+                .filter(hd -> hd.getTrangthai() == 1)
+                .filter(hd -> hd.getNgaymua() != null && hd.getNgaymua().getYear() == year)
                 .collect(Collectors.groupingBy(
                         hd -> hd.getNgaymua().getMonthValue(),
                         Collectors.reducing(
@@ -74,9 +72,7 @@ public class ThongKeService {
     // Đếm số hóa đơn thành công
     public long countSuccessfulProducts() {
         return hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1
-                        && hd.getNhanVien() != null
-                        && hd.getKhachHang() != null) // Kiểm tra nhân viên và khách hàng không null
+                .filter(hd -> hd.getTrangthai() == 1)
                 .count();
     }
 
@@ -98,14 +94,12 @@ public class ThongKeService {
 
         // Lọc hóa đơn
         List<HoaDon> danhSachHoaDon = hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1
-                        && hd.getNhanVien() != null
-                        && hd.getKhachHang() != null) // Kiểm tra nhân viên và khách hàng không null
+                .filter(hd -> hd.getTrangthai() == 1)
                 .collect(Collectors.toList());
 
         for (HoaDon hoaDon : danhSachHoaDon) {
             LocalDate ngayMua = hoaDon.getNgaymua();
-            if (!ngayMua.isBefore(ngayBatDau) && !ngayMua.isAfter(ngayKetThuc)) {
+            if (doanhThuTheoNgay.containsKey(ngayMua)) {
                 BigDecimal doanhThu = hoaDon.getThanhtien() != null ? hoaDon.getThanhtien() : BigDecimal.ZERO;
                 doanhThuTheoNgay.put(ngayMua, doanhThuTheoNgay.get(ngayMua).add(doanhThu));
             }
@@ -116,31 +110,8 @@ public class ThongKeService {
     // Doanh thu theo ngày
     public List<Map<String, Object>> getDailyRevenue(LocalDate startDate, LocalDate endDate) {
         List<Map<String, Object>> revenueList = new ArrayList<>();
-
-        List<HoaDon> hoaDons = hoaDonRepository.findAll().stream()
-                .filter(hd -> hd.getTrangthai() == 1
-                        && hd.getNhanVien() != null
-                        && hd.getKhachHang() != null
-                        && !hd.getNgaymua().isBefore(startDate)
-                        && !hd.getNgaymua().isAfter(endDate))
-                .collect(Collectors.toList());
-
-        LocalDate currentDate = startDate;
-        while (!currentDate.isAfter(endDate)) {
-            Map<String, Object> revenueData = new HashMap<>();
-            revenueData.put("date", currentDate.toString());
-
-            LocalDate finalCurrentDate = currentDate;
-            BigDecimal totalRevenueForDay = hoaDons.stream()
-                    .filter(hd -> hd.getNgaymua().equals(finalCurrentDate))
-                    .map(hd -> hd.getThanhtien() != null ? hd.getThanhtien() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            revenueData.put("revenue", totalRevenueForDay);
-            revenueList.add(revenueData);
-
-            currentDate = currentDate.plusDays(1);
-        }
+        thongKeDoanhThuTheoNgay(startDate, endDate).forEach((date, revenue) ->
+                revenueList.add(Map.of("date", date.toString(), "revenue", revenue)));
         return revenueList;
     }
 

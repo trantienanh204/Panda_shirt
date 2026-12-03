@@ -107,8 +107,8 @@
                     <i class="fa-regular fa-pen-to-square" style="color: #000000;font-size: 25px"></i>
                 </a>
 
-                <a th:if="${taikhoannv.chucvu == 'Nhân viên'}">
-                    <a th:href="@{/panda/tknhanvien/change(id=${taikhoannv.id})}">
+                <form th:if="${taikhoannv.chucvu == 'Nhân viên'}" method="post" th:action="@{/panda/tknhanvien/change(id=${taikhoannv.id})}" class="d-inline">
+                        <button type="submit" class="btn btn-link p-0" aria-label="Chuyển trạng thái">
                         <i th:if="${taikhoannv.trangthai == 1}">
                             <i class="fa-solid fa-toggle-on"  style="color: #00040a; font-size: 25px">
                             </i>
@@ -118,8 +118,8 @@
                             <i class="fa-solid fa-toggle-off" style="color: #00040a; font-size: 25px">
                             </i>
                         </i>
-                    </a>
-                </a>
+                    </button>
+                    </form>
               <!-- Icon-->
                 <a th:if="${taikhoannv.chucvu != 'Nhân viên'}">
                     <i class="fa-solid fa-circle-xmark" style="color: #00040a; font-size: 25px"></i>

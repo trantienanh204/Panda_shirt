@@ -66,7 +66,7 @@ public class TaiKhoanService {
                 throw new DisabledException("Tài khoản không hoạt động");
             }
 
-            if (nhanVienDTO != null && nhanVienDTO.getTrangthai() == 0) {
+            if (nhanVien != null && !Integer.valueOf(1).equals(nhanVien.getTrangthai())) {
                 throw new DisabledException("Nhân viên không hoạt động");
             }
 

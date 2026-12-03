@@ -70,9 +70,10 @@ function scanQRCode() {
         const maspct = qrCodeResult.data;
         console.error('mã sp:', maspct);
         hasScanned = true;
-        fetch('http://localhost:8080/panda/banhangoffline/taohdctqr', {
+        fetch('/panda/banhangoffline/taohdctqr?idhoadon=' + document.getElementById('currentInvoiceId').value, {
             method: 'POST',
             headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content,
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
