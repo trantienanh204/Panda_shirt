@@ -72,4 +72,13 @@ class CheckoutTest {
         String loopbackUrl = padded.createOrder(22, new BigDecimal("10000"), "0:0:0:0:0:0:0:1");
         assertTrue(loopbackUrl.contains("vnp_IpAddr=127.0.0.1"));
     }
+
+    @Test
+    void overridesLocalhostReturnUrlOnPublicHost() {
+        VNPayService localDefault = new VNPayService("merchant", "test-key", "https://example.invalid/pay",
+                "http://localhost:8080/api/vnpay-payment");
+        String url = localDefault.createOrder(23, new BigDecimal("10000"), "127.0.0.1",
+                "https://panda-shirt.onrender.com/api/vnpay-payment");
+        assertTrue(url.contains("vnp_ReturnUrl=https%3A%2F%2Fpanda-shirt.onrender.com%2Fapi%2Fvnpay-payment"));
+    }
 }

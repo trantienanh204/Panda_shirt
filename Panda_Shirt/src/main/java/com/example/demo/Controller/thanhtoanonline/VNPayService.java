@@ -32,7 +32,12 @@ public class VNPayService {
     }
 
     public String createOrder(int orderId, BigDecimal amount, String ip) {
-        if (secret.isBlank() || merchant.isBlank() || payUrl.isBlank() || returnUrl.isBlank())
+        return createOrder(orderId, amount, ip, null);
+    }
+
+    public String createOrder(int orderId, BigDecimal amount, String ip, String requestReturnUrl) {
+        String effectiveReturnUrl = resolveReturnUrl(requestReturnUrl);
+        if (secret.isBlank() || merchant.isBlank() || payUrl.isBlank() || effectiveReturnUrl.isBlank())
             throw new IllegalArgumentException("Chưa cấu hình cổng thanh toán.");
         if (amount.signum() <= 0) throw new IllegalArgumentException("Vui lòng chọn COD cho đơn hàng 0 đồng.");
         Map<String, String> fields = new TreeMap<>();
@@ -45,7 +50,7 @@ public class VNPayService {
         fields.put("vnp_OrderInfo", "Thanh toan don hang " + orderId);
         fields.put("vnp_OrderType", "other");
         fields.put("vnp_Locale", "vn");
-        fields.put("vnp_ReturnUrl", returnUrl);
+        fields.put("vnp_ReturnUrl", effectiveReturnUrl);
         fields.put("vnp_IpAddr", normalizeIpv4(ip));
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -73,6 +78,15 @@ public class VNPayService {
         } catch (IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    private String resolveReturnUrl(String requestReturnUrl) {
+        if (requestReturnUrl != null && !requestReturnUrl.isBlank()
+                && (returnUrl.isBlank() || returnUrl.contains("localhost") || returnUrl.contains("127.0.0.1"))
+                && !requestReturnUrl.contains("localhost") && !requestReturnUrl.contains("127.0.0.1")) {
+            return requestReturnUrl.trim();
+        }
+        return returnUrl;
     }
 
     private static String normalizeIpv4(String ip) {

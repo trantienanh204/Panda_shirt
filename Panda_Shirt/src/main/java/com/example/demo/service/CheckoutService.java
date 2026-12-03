@@ -27,6 +27,11 @@ public class CheckoutService {
 
     @Transactional
     public String place(String username, List<Integer> ids, String method, String code, String note, String ip) {
+        return place(username, ids, method, code, note, ip, null);
+    }
+
+    @Transactional
+    public String place(String username, List<Integer> ids, String method, String code, String note, String ip, String returnUrl) {
         boolean bank = "BankTransfer".equals(method);
         if (!bank && !"COD".equals(method)) throw new IllegalArgumentException("Hình thức thanh toán không hợp lệ.");
         KhachHang customer = cart.lockCart(cart.customer(username).getId());
@@ -87,7 +92,7 @@ public class CheckoutService {
         order.setTrangthaioffline(bank);
         order.setTrangThai(bank ? "Chờ thanh toán" : "Chờ duyệt");
         orders.save(order);
-        String destination = bank ? gateway.createOrder(order.getId(), invoice.getThanhtien(), ip) : "/panda/trangchu";
+        String destination = bank ? gateway.createOrder(order.getId(), invoice.getThanhtien(), ip, returnUrl) : "/panda/trangchu";
         rows.deleteAll(items);
         return destination;
     }

@@ -33,7 +33,8 @@ public class VnpayController {
                               @RequestParam(defaultValue = "") String voucherCode, @RequestParam(defaultValue = "") String note,
                               Principal principal, HttpServletRequest request, RedirectAttributes flash) {
         try {
-            String destination = checkout.place(principal.getName(), selectedItems, paymentMethod, voucherCode, note, clientIp(request));
+            String destination = checkout.place(principal.getName(), selectedItems, paymentMethod, voucherCode, note,
+                    clientIp(request), buildReturnUrl(request));
             if ("COD".equals(paymentMethod)) flash.addFlashAttribute("successMessage", "Đặt hàng thành công.");
             return "redirect:" + destination;
         } catch (IllegalArgumentException ex) {
@@ -102,6 +103,15 @@ public class VnpayController {
         } catch (NumberFormatException ex) {
             return null;
         }
+    }
+
+    private static String buildReturnUrl(HttpServletRequest request) {
+        String scheme = request.getScheme();
+        String host = request.getServerName();
+        int port = request.getServerPort();
+        boolean defaultPort = ("http".equalsIgnoreCase(scheme) && port == 80)
+                || ("https".equalsIgnoreCase(scheme) && port == 443);
+        return scheme + "://" + host + (defaultPort ? "" : ":" + port) + request.getContextPath() + "/api/vnpay-payment";
     }
 
     private static String clientIp(HttpServletRequest request) {
