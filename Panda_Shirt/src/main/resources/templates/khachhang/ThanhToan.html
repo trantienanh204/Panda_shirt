@@ -76,14 +76,21 @@
         <div class="address-section border p-3 mb-4">
             <h5 style="color:#FE5621"><i class="fas fa-map-marker-alt" style="color:#FE5621"></i> Địa Chỉ Nhận Hàng</h5>
             <div class="d-flex justify-content-between align-items-center">
-                <p th:if="${khachHang != null}" th:data-khachhang-name="${khachHang.tenkhachhang}" th:data-khachhang-phone="${khachHang.sdt}" th:data-khachhang-address="${khachHang.diachi}" th:text="${khachHang.tenkhachhang} + ' (' + ${khachHang.sdt} + '), ' + ${khachHang.diachi}">
+                <p id="customerInfoText"
+                   th:if="${khachHang != null}"
+                   th:data-khachhang-name="${khachHang.tenkhachhang}"
+                   th:data-khachhang-phone="${khachHang.sdt}"
+                   th:data-khachhang-address="${khachHang.diachi}"
+                   th:text="${(khachHang.tenkhachhang ?: 'Chưa có tên') + ' (' + (khachHang.sdt ?: 'Chưa có SĐT') + '), ' + (khachHang.diachi ?: 'Chưa có địa chỉ')}">
                     Thông tin khách hàng
                 </p>
                 <p th:if="${khachHang == null}">Thông tin khách hàng không có sẵn.</p>
                 <a th:href="@{/diachi/themdiachi}" class="btn btn-link" style="text-decoration: none">Thay Đổi</a>
             </div>
-            <div id="customerError" class="alert alert-danger" style="display: none;">
-                Vui lòng cập nhật đầy đủ thông tin khách hàng trước khi thanh toán.
+            <div id="customerError" class="alert alert-danger"
+                 th:style="${khachHang == null || #strings.isEmpty(khachHang.tenkhachhang) || #strings.isEmpty(khachHang.sdt) || #strings.isEmpty(khachHang.diachi)} ? 'display: block;' : 'display: none;'">
+                Vui lòng cập nhật đầy đủ tên, địa chỉ và số điện thoại trước khi đặt hàng.
+                <a th:href="@{/diachi/themdiachi}" class="alert-link ms-1">Cập nhật ngay</a>
             </div>
         </div>
     <!-- Sản phẩm -->
@@ -320,7 +327,25 @@
         if (modalInstance) modalInstance.hide();
     }));
 
-    document.getElementById('paymentForm').addEventListener('submit', function () {
+    document.getElementById('paymentForm').addEventListener('submit', function (event) {
+        const infoEl = document.getElementById('customerInfoText');
+        const cName = infoEl ? (infoEl.dataset.khachhangName || '').trim() : '';
+        const cPhone = infoEl ? (infoEl.dataset.khachhangPhone || '').trim() : '';
+        const cAddress = infoEl ? (infoEl.dataset.khachhangAddress || '').trim() : '';
+        if (!cName || !cPhone || !cAddress) {
+            event.preventDefault();
+            Swal.fire({
+                icon: 'warning',
+                title: 'Thiếu thông tin giao hàng',
+                text: 'Vui lòng cập nhật tên, địa chỉ và số điện thoại trước khi đặt hàng.',
+                confirmButtonText: 'Cập nhật ngay'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    window.location.href = '/diachi/themdiachi';
+                }
+            });
+            return;
+        }
         const btn = document.getElementById('submitOrderBtn');
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';

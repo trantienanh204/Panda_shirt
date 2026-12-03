@@ -750,15 +750,15 @@
                 headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content, 'Content-Type': 'application/json'},
                 body: JSON.stringify(dataToSend),
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => ({ status: response.status, data: await response.json() }))
+                .then(({ status, data }) => {
                     if (data.message === "Địa chỉ đã được lưu thành công") {
-                        Swal.fire("Thành công!", "Địa chỉ đã được lưu!", "success");
-                        location.reload();
-                    } else if (response.status === 409) {
+                        Swal.fire("Thành công!", "Địa chỉ đã được lưu!", "success")
+                            .then(() => location.reload());
+                    } else if (status === 409) {
                         Swal.fire("Lỗi", data.message, "error");
                     } else {
-                        Swal.fire("Lỗi", "Không thể lưu địa chỉ!", "error");
+                        Swal.fire("Lỗi", data.message || "Không thể lưu địa chỉ!", "error");
                     }
                 })
                 .catch(err => {
